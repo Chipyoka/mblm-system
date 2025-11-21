@@ -7,7 +7,7 @@ function App() {
   return (
     <>
       <div>
-        <h1>Welcome to the MBLM System</h1>
+        <h1 className="text-4xl font-bold text-red-500">Welcome to the MBLM System</h1>
       </div>
     </>
   )
