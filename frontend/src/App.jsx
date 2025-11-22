@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './styles/App.css'
-
+import { ToastContainer } from "react-toastify";
+import 'react-toastify/dist/ReactToastify.css';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import StaffLogin from "./pages/StaffLogin";
@@ -24,6 +25,19 @@ function App() {
         <Route path="*" element={<NotFound />} />      {/* Catch-all 404 */}
       </Routes>
     </BrowserRouter>
+
+    <ToastContainer
+        position="top-center"
+        autoClose={3000}      // 3 seconds
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        theme="dark"
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+      />
     </>
   )
 }

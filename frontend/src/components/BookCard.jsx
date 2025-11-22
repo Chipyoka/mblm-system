@@ -1,4 +1,11 @@
+import { toast } from "react-toastify";
+
 const BookCard = ({book}) => {
+
+    const handleBorrow = () => {
+        // Implement borrow logic here
+         toast.success("Book reserved. Please pick it up at the library branch.");
+    }
     return (
         <div className="border border-gray-200 rounded-md overflow-hidden pb-2 hover:shadow-md transition-shadow duration-300 flex flex-col">
             <div ></div>
@@ -29,7 +36,9 @@ const BookCard = ({book}) => {
             </div>
             <div className="border-t border-gray-200 p-2 space-y-1">
                 <button
-                    className="rounded-sm cursor-pointer w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+                onClick={handleBorrow}
+                 disabled={book.status !== "available"}
+                className={`rounded-sm  w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out ${book.status !== "available" ? "bg-gray-300 hover:bg-gray-300 cursor-not-allowed" : ""}`}
 
                 >Borrow</button>
             </div>
