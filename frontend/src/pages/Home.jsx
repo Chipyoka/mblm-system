@@ -15,7 +15,7 @@ const Home = () => {
                 {/* <div><img src={Logo} alt="MBLM System Logo" className="w-32 h-auto" /></div> */}
                 <p className="text-sm font-medium uppercase">multi-branch library system</p>
                     <h1 className="text-4xl text-center font-bold text-blue-400">
-                        All-Branch Books Hub
+                        Discover books
                     </h1>
 
                     <div className="mt-10 mx-2 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
@@ -46,7 +46,7 @@ const Home = () => {
 
 
                             <button 
-                                onClick={() => navigate('/dashboard')}
+                                onClick={() => navigate('/portal')}
                                 type="button" 
                                 className="cursor-pointer w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
                             >
@@ -54,16 +54,20 @@ const Home = () => {
                             </button>
 
 
-                            <div>
-                                <p className="mt-4">Don't have an account? <a href="#" className="text-blue-400 hover:underline">Sign up</a></p>
-                            </div>
+                            
                         </form>
                     </div>
                     
                     <div className="mt-4 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
-                         <button type="submit" className="cursor-pointer w-full border-2 border-blue-400 text-blue-400 py-2  mt-4 hover:border-blue-500 transition-all duration-300 ease-in-out">
+                         <button 
+                            onClick={() => navigate('/staff/login')}
+                            type="button"
+                            className="cursor-pointer w-full border-2 border-blue-400 text-blue-400 py-2  mt-4 hover:border-blue-500 transition-all duration-300 ease-in-out">
                                 Staff Login
-                            </button>
+                        </button>
+                    </div>
+                    <div>
+                        <p className="mt-4">New here? <a href="/register" className="text-blue-400 hover:underline">Create an Account</a></p>
                     </div>
                  
                 </aside>
