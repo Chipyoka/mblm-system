@@ -20,12 +20,12 @@ const Register = () => {
                         Create an Account
                     </h1>
 
-                    <div className="mt-10 mx-2 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
+                    <div className="rounded-sm mt-10 mx-2 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
                         
                         <form >
                             <div>
                                 <label htmlFor="fullname">Fullname</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <input 
                                     type="text" 
                                     placeholder="John Banda"
@@ -35,7 +35,7 @@ const Register = () => {
                             </div>
                             <div>
                                 <label htmlFor="email">Email</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <input 
                                     type="email" 
                                     placeholder="john@gmail.com"
@@ -47,7 +47,7 @@ const Register = () => {
                             <div>
 
                                 <label htmlFor="password">Password</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <input 
                                     type="password" 
                                     placeholder="********"
@@ -58,7 +58,7 @@ const Register = () => {
                             <div>
 
                                 <label htmlFor="branch">Branch</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className=" rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <select name="branch" id="">
                                         <option value="">Select Branch</option>
                                         <option value="branch1">Branch 1</option>
@@ -76,7 +76,7 @@ const Register = () => {
                             <button 
                                 onClick={() => navigate('/')}
                                 type="button" 
-                                className="cursor-pointer w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+                                className="cursor-pointer rounded-sm w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
                             >
                                 Register
                             </button>

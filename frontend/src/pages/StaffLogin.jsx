@@ -20,12 +20,12 @@ const StaffLogin = () => {
                         Manage books
                     </h1>
 
-                    <div className="mt-10 mx-2 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
+                    <div className="rounded-sm mt-10 mx-2 w-sm max-w-sm bg-gray-50 border border-gray-200 py-4 px-6">
                         <h4 className="text-lg text-gray-600 font-bold mb-4">Staff Login</h4>
                         <form >
                             <div>
                                 <label htmlFor="email">Email</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <input 
                                     type="email" 
                                     placeholder="john@gmail.com"
@@ -37,7 +37,7 @@ const StaffLogin = () => {
                             <div>
 
                                 <label htmlFor="password">Password</label>
-                                <div className="flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
+                                <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                                 <input 
                                     type="password" 
                                     placeholder="********"
@@ -50,7 +50,7 @@ const StaffLogin = () => {
                             <button 
                                 onClick={() => navigate('/staff/dashboard')}
                                 type="button" 
-                                className="cursor-pointer w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+                                className="rounded-sm cursor-pointer w-full bg-blue-400 text-white py-2 mt-4 hover:bg-blue-500 transition-all duration-300 ease-in-out"
                             >
                                 Login
                             </button>

@@ -6,6 +6,8 @@ import Home from "./pages/Home";
 import StaffLogin from "./pages/StaffLogin";
 import Register from "./pages/Register";
 
+import Portal from "./pages/Portal";
+
 import NotFound from "./pages/NotFound";
 
 function App() {
@@ -18,6 +20,7 @@ function App() {
         <Route path="/" element={<Home />} />         
         <Route path="/register" element={<Register />} />         
         <Route path="/staff/login" element={<StaffLogin />} />         
+        <Route path="/portal" element={<Portal />} />         
         <Route path="*" element={<NotFound />} />      {/* Catch-all 404 */}
       </Routes>
     </BrowserRouter>
