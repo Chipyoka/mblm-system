@@ -3,6 +3,9 @@ import {useState, useEffect} from 'react';
 import Topbar from '../components/Topbar'
 import SidePanel from '../components/SidePanel'
 import UserSideMenu from '../components/UserSideMenu'
+import ShowHome from '../components/ShowHome'
+
+
 import useNav from "../stores/useNavStore.js"
 
 const Portal = () => {
@@ -30,7 +33,7 @@ const Portal = () => {
                         <UserSideMenu activeItem={activeItem} setActiveItem={setActiveItem} />
                     </SidePanel>
 
-                    <div className="flex-1 p-2 md:px-4 md:py-8 md:mx-8 overflow-auto">
+                    <div className="flex-1 p-2 md:px-4 md:py-8 md:mx-8 overflow-auto h-[calc(100vh-64px)]">
                         {
                             loading ? (
                                 <div className="flex justify-center items-center h-full">
@@ -41,11 +44,7 @@ const Portal = () => {
                             ) : (
                                 <>
                                     {activeItem === "home" && (
-                                        <div>
-                                            <h2 className="text-2xl font-bold mb-4">User Home</h2>
-                                            <p>Welcome to your dashboard!</p>
-                                            {/* Add your home content here */}
-                                        </div>
+                                        <ShowHome/>
                                     )}
                                     {activeItem === "borrows" && (
                                         <div>
