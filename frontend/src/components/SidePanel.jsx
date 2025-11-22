@@ -27,7 +27,7 @@ const SidePanel = ({ children }) => {
       <div className={`
         flex
         ${isOpen ? 'md:w-64' : 'w-0'}
-        transition-all duration-300 ease-in-out md:pl-10
+        transition-all duration-300 ease-in-out md:pl-8
         bg-gray-50 border border-gray-200
         relative
       `}>
@@ -42,7 +42,7 @@ const SidePanel = ({ children }) => {
             : 'fixed -translate-x-full lg:translate-x-0 lg:relative'
           }
           ${isOpen 
-            ? 'w-64 opacity-100' 
+            ? 'w-full opacity-100' 
             : 'w-0 opacity-0'
           }
         `}>
