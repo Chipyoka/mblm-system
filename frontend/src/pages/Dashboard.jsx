@@ -4,6 +4,7 @@ import Topbar from '../components/Topbar';
 import SidePanel from '../components/SidePanel';
 import AdminSideMenu from '../components/AdminSideMenu';
 import ShowDashboard from '../components/ShowDashboard';
+import ShowTransfers from '../components/ShowTransfers';
 import ShowBorrows from '../components/ShowBorrows';
 import ShowProfile from '../components/ShowProfile';
 
@@ -48,6 +49,9 @@ const Dashboard = () => {
                                 <>
                                     {activeItem === "home" && (
                                         <ShowDashboard isAdmin={false} />
+                                    )}
+                                    {activeItem === "transfers" && (
+                                        <ShowTransfers/>
                                     )}
                                     {activeItem === "borrows" && (
                                         <ShowBorrows/>

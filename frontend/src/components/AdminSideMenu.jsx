@@ -15,7 +15,7 @@ const AdminSideMenu = ({ activeItem, setActiveItem }) => {
                 </li>
                 <li  
                     onClick={() => setActiveItem("transfers")} 
-                    className={`mb-2 text-gray-500 bg-gray-50 hover:bg-gray-200 rounded-sm px-2 py-2 hover:text-gray-700 flex items-center gap-2 cursor-pointer${activeItem === "borrows" ? " bg-gray-200 text-gray-700" : ""}`}>
+                    className={`mb-2 text-gray-500 bg-gray-50 hover:bg-gray-200 rounded-sm px-2 py-2 hover:text-gray-700 flex items-center gap-2 cursor-pointer${activeItem === "transfers" ? " bg-gray-200 text-gray-700" : ""}`}>
                     <Repeat className="w-5 h-5"/><a href="#">Transfers</a>
                 </li>
                 <li  

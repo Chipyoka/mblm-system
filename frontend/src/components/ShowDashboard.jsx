@@ -54,7 +54,11 @@ const ShowDashboard = ({isAdmin}) => {
   return (
     <div className="text-gray-600">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <div className="w-full flex flex-col md:flex-row gap-2 items-center">
+         <div className="w-full md:max-w-xl">
+            <h4 className="text-lg font-bold mb-2">Dashboard</h4>
+        </div>
+
+        <div className="w-full flex flex-col md:flex-row justify-end gap-2 items-center">
 
             <button
               type="button"
@@ -76,11 +80,7 @@ const ShowDashboard = ({isAdmin}) => {
          
         </div>
 
-        <div className="px-6 w-full md:max-w-xl flex flex-col md:flex-row gap-3 items-center">
-         
-
-         
-        </div>
+       
       </div>
 
       <div className="mt-8 md:mt-12">
