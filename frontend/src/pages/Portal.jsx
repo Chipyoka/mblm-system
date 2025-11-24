@@ -21,7 +21,7 @@ const Portal = () => {
         // Simulate loading delay for new content
         const timer = setTimeout(() => {
             setLoading(false);
-        }, 1000); // Shorter delay for navigation (500ms)
+        }, 300); // Shorter delay for navigation (500ms)
         
         return () => clearTimeout(timer);
     }, [activeItem]); // Run whenever activeItem changes

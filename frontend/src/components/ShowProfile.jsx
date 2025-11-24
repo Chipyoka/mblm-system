@@ -65,7 +65,7 @@ const ShowProfile = () => {
       setLoading(false);
       // Reset password fields after attempt
       setPassword({ current: "", new: "", confirm: "" });
-    }, 1000);
+    }, 300);
   };
 
   const branches = [

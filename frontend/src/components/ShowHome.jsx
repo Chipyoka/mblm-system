@@ -36,7 +36,7 @@ const ShowHome = () => {
 
       setFilteredBooks(results);
       setLoading(false);
-    }, 500);
+    }, 200);
   };
 
   const handleClear = () => {
