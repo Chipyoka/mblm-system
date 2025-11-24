@@ -5,7 +5,7 @@ import SidePanel from '../components/SidePanel';
 import AdminSideMenu from '../components/AdminSideMenu';
 import ShowDashboard from '../components/ShowDashboard';
 import ShowTransfers from '../components/ShowTransfers';
-import ShowBorrows from '../components/ShowBorrows';
+import ShowBooks from '../components/ShowBooks';
 import ShowProfile from '../components/ShowProfile';
 
 
@@ -54,7 +54,7 @@ const Dashboard = () => {
                                         <ShowTransfers/>
                                     )}
                                     {activeItem === "borrows" && (
-                                        <ShowBorrows/>
+                                        <ShowBooks/>
                                     )}
                                     {activeItem === "profile" && (
                                         <ShowProfile/>

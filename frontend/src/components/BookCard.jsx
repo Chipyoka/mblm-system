@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 
-const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve }) => {
+const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, isStaff=false }) => {
   const [isCurrentlyReserved, setIsCurrentlyReserved] = useState(isReserved);
 
   const handleUnreserve = () => {
@@ -72,8 +72,7 @@ const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve })
           </p>
         </div>
       </div>
-
-      {!isBorrowed && (
+      {!isStaff && !isBorrowed && (
         <div className="border-t border-gray-200 p-2 space-y-1">
           <button
             onClick={handleButtonClick}
