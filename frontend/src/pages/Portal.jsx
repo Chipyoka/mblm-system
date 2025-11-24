@@ -1,10 +1,11 @@
 import {useState, useEffect} from 'react';
 
-import Topbar from '../components/Topbar'
-import SidePanel from '../components/SidePanel'
-import UserSideMenu from '../components/UserSideMenu'
-import ShowHome from '../components/ShowHome'
-import ShowBorrows from '../components/ShowBorrows'
+import Topbar from '../components/Topbar';
+import SidePanel from '../components/SidePanel';
+import UserSideMenu from '../components/UserSideMenu';
+import ShowHome from '../components/ShowHome';
+import ShowBorrows from '../components/ShowBorrows';
+import ShowProfile from '../components/ShowProfile';
 
 
 import useNav from "../stores/useNavStore.js"
@@ -51,11 +52,7 @@ const Portal = () => {
                                         <ShowBorrows/>
                                     )}
                                     {activeItem === "profile" && (
-                                        <div>
-                                            <h2 className="text-2xl font-bold mb-4">User Profile</h2>
-                                            <p>Manage your account settings and preferences.</p>
-                                            {/* Add your profile content here */}
-                                        </div>
+                                        <ShowProfile/>
                                     )}
                                 </>
                             )
