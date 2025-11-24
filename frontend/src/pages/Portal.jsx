@@ -4,6 +4,7 @@ import Topbar from '../components/Topbar'
 import SidePanel from '../components/SidePanel'
 import UserSideMenu from '../components/UserSideMenu'
 import ShowHome from '../components/ShowHome'
+import ShowBorrows from '../components/ShowBorrows'
 
 
 import useNav from "../stores/useNavStore.js"
@@ -47,11 +48,7 @@ const Portal = () => {
                                         <ShowHome/>
                                     )}
                                     {activeItem === "borrows" && (
-                                        <div>
-                                            <h2 className="text-2xl font-bold mb-4">User Borrows</h2>
-                                            <p>Your borrowing history and current loans.</p>
-                                            {/* Add your borrows content here */}
-                                        </div>
+                                        <ShowBorrows/>
                                     )}
                                     {activeItem === "profile" && (
                                         <div>

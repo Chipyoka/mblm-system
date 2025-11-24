@@ -44,6 +44,12 @@ const ShowHome = () => {
     setFilteredBooks(books);
   };
 
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
   return (
     <div className="text-gray-600">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
@@ -61,6 +67,7 @@ const ShowHome = () => {
               className="outline-none w-full bg-transparent"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyPress={handleKeyPress}
             />
           </div>
 
@@ -95,7 +102,12 @@ const ShowHome = () => {
         ) : filteredBooks.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {filteredBooks.map((book) => (
-              <BookCard key={book.id} book={book} />
+              <BookCard 
+                key={book.id} 
+                book={book} 
+                isReserved={false} 
+                isBorrowed={false}
+              />
             ))}
           </div>
         ) : (
