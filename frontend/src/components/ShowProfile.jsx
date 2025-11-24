@@ -87,7 +87,7 @@ const ShowProfile = () => {
 
       <form onSubmit={handleSaveProfile} className="space-y-8">
         {/* Personal Information Section */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-sm border border-gray-200 p-6">
           <h3 className="text-lg font-semibold mb-4 text-blue-400">Personal Information</h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -141,7 +141,7 @@ const ShowProfile = () => {
         </div>
 
         {/* Password Update Section */}
-        <div className="bg-white rounded-lg border border-gray-200 p-6">
+        <div className="bg-white rounded-sm border border-gray-200 p-6">
           <h3 className="text-lg font-semibold mb-4 text-blue-400">Update Password</h3>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

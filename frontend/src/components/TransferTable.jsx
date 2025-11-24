@@ -116,7 +116,7 @@ const TransferTable = () => {
     const config = statusConfig[status] || { color: "bg-gray-100 text-gray-800", text: status };
     
     return (
-      <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.color}`}>
+      <span className={`px-2 py-1 rounded-sm text-xs font-medium ${config.color}`}>
         {config.text}
       </span>
     );
@@ -131,7 +131,7 @@ const TransferTable = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-sm border border-gray-200 overflow-hidden">
       {/* Table Header */}
       <div className="px-6 py-4 border-b border-gray-200">
         <div className="flex items-center gap-2">

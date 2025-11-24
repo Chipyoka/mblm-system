@@ -32,10 +32,10 @@ const CheckTransfer = () => {
             </div>
             <div className="mt-6 bg-white border border-gray-200 rounded-sm p-6 w-full flex flex-col justify-center items-center">
                {!user && ( <p className="text-gray-400">{message}</p>)}
-                {user && (<div className="mt-4 w-lg flex flex-col gap-4 justify-center items-center">
+                {user && (<div className="mt-4 w-full md:w-lg flex flex-col gap-4 justify-center items-center">
                     <h4 className="text-lg font-medium mb-2">Transfer Records for {user[0]?.name ?? 'No name'}</h4>
                     {/* Transfer records details would go here */}
-                    <div className="text-lg font-bold flex gap-2">
+                    <div className="text-lg font-bold flex flex-wrap justify-center items-center gap-2">
                         {/* transfer status */}
                         <p>Pending</p> 
 

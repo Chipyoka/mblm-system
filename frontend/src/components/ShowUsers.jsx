@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Shield, User, UserCheck, UserX, Crown, Users } from "lucide-react";
 
 const ShowUsers = () => {
   const [users, setUsers] = useState([
@@ -97,8 +96,7 @@ const ShowUsers = () => {
   const getRoleBadge = (role, isAdmin) => {
     if (isAdmin) {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 flex items-center gap-1 w-fit">
-          <Crown className="w-3 h-3" />
+        <span className="px-2 py-1 rounded-sm text-xs font-medium bg-purple-100 text-purple-800">
           Admin
         </span>
       );
@@ -106,16 +104,14 @@ const ShowUsers = () => {
     
     if (role === "staff") {
       return (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 flex items-center gap-1 w-fit">
-          <UserCheck className="w-3 h-3" />
+        <span className="px-2 py-1 rounded-sm text-xs font-medium bg-blue-100 text-blue-800">
           Staff
         </span>
       );
     }
     
     return (
-      <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100  flex items-center gap-1 w-fit">
-        <User className="w-3 h-3" />
+      <span className="px-2 py-1 rounded-sm text-xs font-medium bg-gray-100 text-gray-800">
         User
       </span>
     );
@@ -123,24 +119,24 @@ const ShowUsers = () => {
 
   const getAdminBadge = (isAdmin) => {
     return isAdmin ? (
-      <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+      <span className="px-2 py-1 rounded-sm text-xs font-medium bg-green-100 text-green-800">
         Yes
       </span>
     ) : (
-      <span className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 ">
+      <span className="px-2 py-1 rounded-sm text-xs font-medium bg-gray-100 text-gray-800">
         No
       </span>
     );
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden text-gray-400">
+    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       {/* Table Header */}
       <div className="px-6 py-4 border-b border-gray-200">
-        <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold text-gray-600 ">User Management</h3>
+        <div>
+          <h3 className="text-lg font-semibold text-gray-800">User Management</h3>
+          <p className="text-sm text-gray-600 mt-1">Manage user roles and admin privileges</p>
         </div>
-        <p className="text-sm  mt-1">Manage user roles and admin privileges</p>
       </div>
 
       {/* Table */}
@@ -192,19 +188,17 @@ const ShowUsers = () => {
                     {user.role === "user" ? (
                       <button
                         onClick={() => makeStaff(user.id)}
-                        className="p-1 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors duration-200"
-                        title="Make Staff"
+                        className="px-2 py-1 rounded-sm text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors duration-200"
                       >
-                        <UserCheck className="w-4 h-4" />
+                        Make Staff
                       </button>
                     ) : (
                       !user.isAdmin && (
                         <button
                           onClick={() => removeStaff(user.id)}
-                          className="p-1 text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors duration-200"
-                          title="Remove Staff"
+                          className="px-2 py-1 rounded-sm text-xs bg-red-100 text-red-800 hover:bg-red-200 transition-colors duration-200"
                         >
-                          <UserX className="w-4 h-4" />
+                          Remove Staff
                         </button>
                       )
                     )}
@@ -214,18 +208,16 @@ const ShowUsers = () => {
                       user.isAdmin ? (
                         <button
                           onClick={() => removeAdmin(user.id)}
-                          className="p-1 text-orange-600 hover:text-orange-800 hover:bg-orange-50 rounded transition-colors duration-200"
-                          title="Remove Admin"
+                          className="px-2 py-1 rounded-sm text-xs bg-orange-100 text-orange-800 hover:bg-orange-200 transition-colors duration-200"
                         >
-                          <Shield className="w-4 h-4" />
+                          Remove Admin
                         </button>
                       ) : (
                         <button
                           onClick={() => makeAdmin(user.id)}
-                          className="p-1 text-purple-600 hover:text-purple-800 hover:bg-purple-50 rounded transition-colors duration-200"
-                          title="Make Admin"
+                          className="px-2 py-1 rounded-sm text-xs bg-purple-100 text-purple-800 hover:bg-purple-200 transition-colors duration-200"
                         >
-                          <Crown className="w-4 h-4" />
+                          Make Admin
                         </button>
                       )
                     )}
@@ -240,32 +232,15 @@ const ShowUsers = () => {
       {/* Empty State */}
       {users.length === 0 && (
         <div className="text-center py-12">
-          <Users className="w-12 h-12 text-gray-300 mx-auto mb-4" />
           <p className="text-gray-500 text-sm">No users found</p>
         </div>
       )}
 
       {/* Table Footer */}
       <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
-        <div className="flex justify-between items-center">
-          <p className="text-sm text-gray-600">
-            Total <span className="font-medium">{users.length}</span> users
-          </p>
-          <div className="flex gap-4 text-xs text-gray-500">
-            <div className="flex items-center gap-1">
-              <Crown className="w-3 h-3 text-purple-500" />
-              <span>Admin</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <UserCheck className="w-3 h-3 text-blue-500" />
-              <span>Staff</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <User className="w-3 h-3 text-gray-500" />
-              <span>User</span>
-            </div>
-          </div>
-        </div>
+        <p className="text-sm text-gray-600">
+          Total <span className="font-medium">{users.length}</span> users
+        </p>
       </div>
     </div>
   );
