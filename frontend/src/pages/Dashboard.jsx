@@ -6,7 +6,7 @@ import AdminSideMenu from '../components/AdminSideMenu';
 import ShowDashboard from '../components/ShowDashboard';
 import ShowTransfers from '../components/ShowTransfers';
 import ShowBooks from '../components/ShowBooks';
-import ShowProfile from '../components/ShowProfile';
+import ShowUsers from '../components/ShowUsers';
 
 
 import useAdminNav from "../stores/useAdminNavStore.js"
@@ -56,8 +56,8 @@ const Dashboard = () => {
                                     {activeItem === "borrows" && (
                                         <ShowBooks/>
                                     )}
-                                    {activeItem === "profile" && (
-                                        <ShowProfile/>
+                                    {activeItem === "users" && (
+                                        <ShowUsers/>
                                     )}
                                 </>
                             )

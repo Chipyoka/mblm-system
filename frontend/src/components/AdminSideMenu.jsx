@@ -25,8 +25,8 @@ const AdminSideMenu = ({ activeItem, setActiveItem }) => {
                 </li>
                 
                 <li  
-                    onClick={() => setActiveItem("profile")} 
-                    className={`mb-2 text-gray-500 bg-gray-50 hover:bg-gray-200 rounded-sm px-2 py-2 hover:text-gray-700 flex items-center gap-2 cursor-pointer${activeItem === "profile" ? " bg-gray-200 text-gray-700" : ""}`}>
+                    onClick={() => setActiveItem("users")} 
+                    className={`mb-2 text-gray-500 bg-gray-50 hover:bg-gray-200 rounded-sm px-2 py-2 hover:text-gray-700 flex items-center gap-2 cursor-pointer${activeItem === "users" ? " bg-gray-200 text-gray-700" : ""}`}>
                     <User className="w-5 h-5"/><a href="#">Users</a></li>
             </ul>
         </div>
