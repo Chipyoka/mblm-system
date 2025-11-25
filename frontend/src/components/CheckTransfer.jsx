@@ -8,8 +8,13 @@ import ScanTransfer from './modals/ScanTransfer';
 const CheckTransfer = () => {
     const [message, setMessage] = useState("Search user by ID Number to see transfer record.");
     const [user, setUser] = useState([{id:1, name: "John Doe"}]); // Sample user data
+    const [isFound, setIsFound] = useState(false);
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const handleFind = () => {
+        setIsFound(true);
+    }
     return(
         <div className="bg-gray-100 border border-gray-200 rounded-sm p-4 flex flex-col justify-center items-center">
             <div className="px-6 w-full md:w-xl flex flex-col md:flex-row gap-3 items-center">
@@ -26,7 +31,7 @@ const CheckTransfer = () => {
                 <div className="flex gap-2 w-full md:w-auto">
                     <button
                     type="button"
-                    
+                    onClick={() => handleFind()}
                     className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
                     >
                     Find
@@ -36,8 +41,8 @@ const CheckTransfer = () => {
                 </div>
             </div>
             <div className="mt-6 bg-white border border-gray-200 rounded-sm p-6 w-full flex flex-col justify-center items-center">
-               {!user && ( <p className="text-gray-400">{message}</p>)}
-                {user && (<div className="mt-4 w-full md:w-lg flex flex-col gap-4 justify-center items-center">
+               {!isFound && ( <p className="text-gray-400">{message}</p>)}
+                {isFound && user && (<div className="mt-4 w-full md:w-lg flex flex-col gap-4 justify-center items-center">
                     <h4 className="text-lg font-medium mb-2">Transfer Records for {user[0]?.name ?? 'No name'}</h4>
                     {/* Transfer records details would go here */}
                     <div className="text-lg font-bold flex flex-wrap justify-center items-center gap-2">
