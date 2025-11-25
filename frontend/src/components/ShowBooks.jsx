@@ -2,11 +2,16 @@ import { useState, useEffect } from "react";
 import { Search, X as CloseIcon } from "lucide-react";
 import BookCard from "./BookCard";
 
+import Modal from './modals/Modal';
+import AddBook from './modals/AddBook';
+
 const ShowBooks = () => {
   const [books, setBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+
+   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     const sampleBooks = [
@@ -56,13 +61,22 @@ const ShowBooks = () => {
         <div className="w-full md:w-1/4">
               <button
               type="button"
-              onClick={handleSearch}
+              onClick={() => setIsModalOpen(true)}
               className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
             >
               + Add New Book
             </button>
         </div>
+          <Modal
+              isOpen={isModalOpen}
+              onClose={() => setIsModalOpen(false)}
+              title="Add New Book"
+              size="xl"
+            >
+                <AddBook />
 
+          
+            </Modal>
         <div className="px-6 w-full md:w-3/4 flex flex-col md:flex-row gap-3 items-center">
            
 
