@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Search, X as CloseIcon } from "lucide-react";
 import BookCard from "./BookCard";
+import BooksTable from "./BooksTable";
 
 import Modal from './modals/Modal';
 import AddBook from './modals/AddBook';
@@ -121,8 +122,8 @@ const ShowBooks = () => {
         {loading ? (
           <p className="text-sm text-gray-500">Searching...</p>
         ) : filteredBooks.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredBooks.map((book) => (
+          <div className="w-full">
+            {/* {filteredBooks.map((book) => (
               <BookCard 
                 key={book.id} 
                 book={book} 
@@ -130,12 +131,14 @@ const ShowBooks = () => {
                 isBorrowed={false}
                 isStaff={true}
               />
-            ))}
+            ))} */}
+            <BooksTable/>
           </div>
         ) : (
           <p className="text-sm text-gray-500">No books found.</p>
         )}
       </div>
+
     </div>
   );
 };
