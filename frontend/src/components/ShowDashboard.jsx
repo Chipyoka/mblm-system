@@ -72,7 +72,7 @@ const ShowDashboard = ({isAdmin}) => {
                onClick={() => setIsModalOpen(true)}
               className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:shadow-sm transition-all duration-300 ease-in-out"
             >
-              + Scan Book
+              + Start Scanner
             </button>
 
             { isAdmin && (
@@ -95,21 +95,7 @@ const ShowDashboard = ({isAdmin}) => {
             >
                 <ScanBook />
 
-                <div className="flex justify-end space-x-3">
-                  <button
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={() => setIsModalOpen(false)}
-                    className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:shadow-sm transition-all duration-300 ease-in-out"
-
-                  >
-                    Confirm
-                  </button>
-                </div>
+          
             </Modal>
       </div>
 
