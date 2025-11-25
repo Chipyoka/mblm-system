@@ -1,10 +1,15 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
 
+import Modal from './modals/Modal';
+import ScanTransfer from './modals/ScanTransfer';
+
 
 const CheckTransfer = () => {
     const [message, setMessage] = useState("Search user by ID Number to see transfer record.");
     const [user, setUser] = useState([{id:1, name: "John Doe"}]); // Sample user data
+
+    const [isModalOpen, setIsModalOpen] = useState(false);
     return(
         <div className="bg-gray-100 border border-gray-200 rounded-sm p-4 flex flex-col justify-center items-center">
             <div className="px-6 w-full md:w-xl flex flex-col md:flex-row gap-3 items-center">
@@ -51,13 +56,21 @@ const CheckTransfer = () => {
                     </div>
                         <button
                             type="button"
-                            
+                            onClick={() => setIsModalOpen(true)}
                             className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:shadow-sm transition-all duration-300 ease-in-out"
                             >
                             + Scan Book
                         </button>
                 </div>)}
             </div>
+            <Modal
+              isOpen={isModalOpen}
+              onClose={() => setIsModalOpen(false)}
+              title="Scan Book Transfer"
+              size="xl"
+            >
+                <ScanTransfer />
+            </Modal>
         </div>
 )}
 

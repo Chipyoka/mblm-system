@@ -1,6 +1,9 @@
 import CheckTransfer from "./CheckTransfer";
 import TransferTable from "./TransferTable";
 
+
+
+
 const ShowTransfers = () => {
     return(
         <>

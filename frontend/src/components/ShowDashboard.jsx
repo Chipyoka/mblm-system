@@ -4,7 +4,7 @@ import BookCard from "./BookCard";
 import Chart from "./Chart";
 
 import Modal from './modals/Modal';
-import ScanBook from './Modals/ScanBook';
+import ScanBook from './modals/ScanBook';
 
 const ShowDashboard = ({isAdmin}) => {
   const [books, setBooks] = useState([]);
