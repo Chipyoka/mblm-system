@@ -3,11 +3,18 @@ import { Search, X as CloseIcon } from "lucide-react";
 import BookCard from "./BookCard";
 import Chart from "./Chart";
 
+import Modal from './modals/Modal';
+import ScanBook from './Modals/ScanBook';
+
 const ShowDashboard = ({isAdmin}) => {
   const [books, setBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+
 
   useEffect(() => {
     const sampleBooks = [
@@ -62,7 +69,7 @@ const ShowDashboard = ({isAdmin}) => {
 
             <button
               type="button"
-              
+               onClick={() => setIsModalOpen(true)}
               className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:shadow-sm transition-all duration-300 ease-in-out"
             >
               + Scan Book
@@ -80,10 +87,34 @@ const ShowDashboard = ({isAdmin}) => {
          
         </div>
 
-       
+            <Modal
+              isOpen={isModalOpen}
+              onClose={() => setIsModalOpen(false)}
+              title="Scan Book"
+              size="xl"
+            >
+                <ScanBook />
+
+                <div className="flex justify-end space-x-3">
+                  <button
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => setIsModalOpen(false)}
+                    className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:shadow-sm transition-all duration-300 ease-in-out"
+
+                  >
+                    Confirm
+                  </button>
+                </div>
+            </Modal>
       </div>
 
       <div className="mt-8 md:mt-12">
+
             {/* row */}
             <div className="flex flex-col-reverse md:flex-row-reverse gap-6 justify-between items-center">
                 <div className="bg-gray-50 border border-gray-200 hover:border-gray-300 w-full md:w-[20em] px-6 py-4 rounded-sm transition-all duration-300 ease-in-out cursor-default">
@@ -121,6 +152,7 @@ const ShowDashboard = ({isAdmin}) => {
                     </div>
                 </div>
             </div>
+
             {/* row */}
             <div className="flex gap-6 justify-start items-center my-8">
                
