@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Modal from './modals/Modal';
+import AddBranch from './modals/AddBranch';
+
 
 const ShowUsers = () => {
   const [users, setUsers] = useState([
@@ -59,6 +62,9 @@ const ShowUsers = () => {
       isAdmin: false
     }
   ]);
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
 
   // Sort users: admins first, then staff, then regular users
   const sortedUsers = [...users].sort((a, b) => {
@@ -130,119 +136,143 @@ const ShowUsers = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-      {/* Table Header */}
-      <div className="px-6 py-4 border-b border-gray-200">
-        <div>
-          <h3 className="text-lg font-semibold text-gray-800">User Management</h3>
-          <p className="text-sm text-gray-600 mt-1">Manage user roles and admin privileges</p>
+    <>
+    <div className="my-6">
+          <div className="flex items-center gap-4">
+         
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(true)}
+                className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+              >
+                + Add New Branch
+              </button>
         </div>
-      </div>
+        <Modal
+            isOpen={isModalOpen}
+            onClose={() => setIsModalOpen(false)}
+            title="Add Branch"
+            size="xl"
+          >
+              <AddBranch />
+          </Modal>
+  
+    </div>
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      
+        {/* Table Header */}
+        <div className="px-6 py-4 border-b border-gray-200">
+          <div>
+            <h3 className="text-lg font-semibold text-gray-800">User Management</h3>
+            <p className="text-sm text-gray-600 mt-1">Manage user roles and admin privileges</p>
+          </div>
+        </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                ID
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Name
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Email
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Role
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Is Admin
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {sortedUsers.map((user) => (
-              <tr key={user.id} className="hover:bg-gray-50 transition-colors duration-150">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  {user.id}
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-900">
-                  {user.name}
-                </td>
-                <td className="px-6 py-4 text-sm text-gray-700">
-                  {user.email}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {getRoleBadge(user.role, user.isAdmin)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  {getAdminBadge(user.isAdmin)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex gap-1">
-                    {/* Make/Remove Staff Buttons */}
-                    {user.role === "user" ? (
-                      <button
-                        onClick={() => makeStaff(user.id)}
-                        className="px-2 py-1 rounded-sm text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors duration-200"
-                      >
-                        Make Staff
-                      </button>
-                    ) : (
-                      !user.isAdmin && (
+        {/* Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  ID
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Email
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Role
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Is Admin
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {sortedUsers.map((user) => (
+                <tr key={user.id} className="hover:bg-gray-50 transition-colors duration-150">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    {user.id}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    {user.name}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-700">
+                    {user.email}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    {getRoleBadge(user.role, user.isAdmin)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    {getAdminBadge(user.isAdmin)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex gap-1">
+                      {/* Make/Remove Staff Buttons */}
+                      {user.role === "user" ? (
                         <button
-                          onClick={() => removeStaff(user.id)}
-                          className="px-2 py-1 rounded-sm text-xs bg-red-100 text-red-800 hover:bg-red-200 transition-colors duration-200"
+                          onClick={() => makeStaff(user.id)}
+                          className="px-2 py-1 rounded-sm text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 transition-colors duration-200"
                         >
-                          Remove Staff
-                        </button>
-                      )
-                    )}
-
-                    {/* Make/Remove Admin Buttons */}
-                    {user.role === "staff" && (
-                      user.isAdmin ? (
-                        <button
-                          onClick={() => removeAdmin(user.id)}
-                          className="px-2 py-1 rounded-sm text-xs bg-orange-100 text-orange-800 hover:bg-orange-200 transition-colors duration-200"
-                        >
-                          Remove Admin
+                          Make Staff
                         </button>
                       ) : (
-                        <button
-                          onClick={() => makeAdmin(user.id)}
-                          className="px-2 py-1 rounded-sm text-xs bg-purple-100 text-purple-800 hover:bg-purple-200 transition-colors duration-200"
-                        >
-                          Make Admin
-                        </button>
-                      )
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                        !user.isAdmin && (
+                          <button
+                            onClick={() => removeStaff(user.id)}
+                            className="px-2 py-1 rounded-sm text-xs bg-red-100 text-red-800 hover:bg-red-200 transition-colors duration-200"
+                          >
+                            Remove Staff
+                          </button>
+                        )
+                      )}
 
-      {/* Empty State */}
-      {users.length === 0 && (
-        <div className="text-center py-12">
-          <p className="text-gray-500 text-sm">No users found</p>
+                      {/* Make/Remove Admin Buttons */}
+                      {user.role === "staff" && (
+                        user.isAdmin ? (
+                          <button
+                            onClick={() => removeAdmin(user.id)}
+                            className="px-2 py-1 rounded-sm text-xs bg-orange-100 text-orange-800 hover:bg-orange-200 transition-colors duration-200"
+                          >
+                            Remove Admin
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => makeAdmin(user.id)}
+                            className="px-2 py-1 rounded-sm text-xs bg-purple-100 text-purple-800 hover:bg-purple-200 transition-colors duration-200"
+                          >
+                            Make Admin
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
 
-      {/* Table Footer */}
-      <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
-        <p className="text-sm text-gray-600">
-          Total <span className="font-medium">{users.length}</span> users
-        </p>
+        {/* Empty State */}
+        {users.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-sm">No users found</p>
+          </div>
+        )}
+
+        {/* Table Footer */}
+        <div className="px-6 py-3 border-t border-gray-200 bg-gray-50">
+          <p className="text-sm text-gray-600">
+            Total <span className="font-medium">{users.length}</span> users
+          </p>
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
