@@ -1,53 +1,79 @@
 import { useState, useEffect } from "react";
 import { Search, X as CloseIcon } from "lucide-react";
-import BookCard from "./BookCard";
+import { toast } from "react-toastify";
 import BooksTable from "./BooksTable";
-
 import Modal from './modals/Modal';
 import AddBook from './modals/AddBook';
+import useAuthStore from "../stores/useAuthStore";
 
 const ShowBooks = () => {
   const [books, setBooks] = useState([]);
   const [filteredBooks, setFilteredBooks] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { token } = useAuthStore();
 
-   const [isModalOpen, setIsModalOpen] = useState(false);
-
+  // Fetch all books on component mount
   useEffect(() => {
-    const sampleBooks = [
-      { id: 1, title: "The Great Gatsby", author: "F. Scott Fitzgerald", year: "1925", branch: "Downtown", status: "available" },
-      { id: 2, title: "To Kill a Mockingbird", author: "Harper Lee", year: "1960", branch: "Uptown", status: "borrowed" },
-      { id: 3, title: "1984", author: "George Orwell", year: "1949", branch: "Midtown", status: "borrowed" },
-      { id: 4, title: "Pride and Prejudice", author: "Jane Austen", year: "1813", branch: "Eastside", status: "available" },
-      { id: 5, title: "Moby Dick", author: "Herman Melville", year: "1851", branch: "Westside", status: "available" }
-    ];
-
-    setBooks(sampleBooks);
-    setFilteredBooks(sampleBooks);
+    fetchBooks();
   }, []);
 
-  const handleSearch = () => {
-    if (!query.trim()) return;
-
+  const fetchBooks = async (searchQuery = "") => {
     setLoading(true);
+    try {
+      const url = searchQuery 
+        ? `${import.meta.env.VITE_BACKEND_URL}/api/books/search?q=${encodeURIComponent(searchQuery)}`
+        : `${import.meta.env.VITE_BACKEND_URL}/api/books?page=1&limit=100`;
 
-    setTimeout(() => {
-      const lowerQuery = query.toLowerCase().trim();
-      const results = books.filter(
-        (book) =>
-          book.title.toLowerCase().includes(lowerQuery) ||
-          book.author.toLowerCase().includes(lowerQuery)
-      );
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
 
-      setFilteredBooks(results);
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to fetch books');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to fetch books');
+      }
+
+      const booksData = result.data || [];
+      setBooks(booksData);
+      setFilteredBooks(booksData);
+
+    } catch (error) {
+      console.error('Error fetching books:', error);
+      toast.error(error.message || 'Failed to load books');
+      setBooks([]);
+      setFilteredBooks([]);
+    } finally {
       setLoading(false);
-    }, 200);
+    }
+  };
+
+  const handleSearch = async () => {
+    if (!query.trim()) {
+      // If empty query, fetch all books
+      fetchBooks();
+      return;
+    }
+
+    setSearchLoading(true);
+    await fetchBooks(query);
+    setSearchLoading(false);
   };
 
   const handleClear = () => {
     setQuery("");
-    setFilteredBooks(books);
+    fetchBooks(); // Fetch all books again
   };
 
   const handleKeyPress = (e) => {
@@ -56,31 +82,34 @@ const ShowBooks = () => {
     }
   };
 
+  const handleBookAdded = () => {
+    setIsModalOpen(false);
+    fetchBooks(); // Refresh the book list after adding a new book
+  };
+
   return (
     <div className="text-gray-600">
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
         <div className="w-full md:w-1/4">
-              <button
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
-            >
-              + Add New Book
-            </button>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+          >
+            + Add New Book
+          </button>
         </div>
-          <Modal
-              isOpen={isModalOpen}
-              onClose={() => setIsModalOpen(false)}
-              title="Add New Book"
-              size="xl"
-            >
-                <AddBook />
+        
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title="Add New Book"
+          size="xl"
+        >
+          <AddBook onBookAdded={handleBookAdded} />
+        </Modal>
 
-          
-            </Modal>
         <div className="px-6 w-full md:w-3/4 flex flex-col md:flex-row gap-3 items-center">
-           
-
           <div className="w-full rounded-sm flex items-center border my-2 bg-white border-gray-300 py-3 px-4 focus-within:border-blue-400">
             <Search className="w-5 h-5 text-gray-500 mr-3" />
             <input
@@ -98,13 +127,14 @@ const ShowBooks = () => {
             <button
               type="button"
               onClick={handleSearch}
-              className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 transition-all duration-300 ease-in-out"
+              disabled={searchLoading}
+              className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 disabled:bg-blue-300 disabled:cursor-not-allowed transition-all duration-300 ease-in-out"
             >
-              Search
+              {searchLoading ? 'Searching...' : 'Search'}
             </button>
 
-            {/* Show clear button only if query is not empty or filtered differs */}
-            {(query || filteredBooks.length !== books.length) && (
+            {/* Show clear button only if query is not empty */}
+            {query && (
               <button
                 type="button"
                 onClick={handleClear}
@@ -120,25 +150,25 @@ const ShowBooks = () => {
 
       <div className="mt-8 md:mt-12">
         {loading ? (
-          <p className="text-sm text-gray-500">Searching...</p>
+          <div className="flex justify-center items-center py-12">
+            <p className="text-sm text-gray-500">Loading books...</p>
+          </div>
+        ) : searchLoading ? (
+          <div className="flex justify-center items-center py-12">
+            <p className="text-sm text-gray-500">Searching books...</p>
+          </div>
         ) : filteredBooks.length > 0 ? (
           <div className="w-full">
-            {/* {filteredBooks.map((book) => (
-              <BookCard 
-                key={book.id} 
-                book={book} 
-                isReserved={false} 
-                isBorrowed={false}
-                isStaff={true}
-              />
-            ))} */}
-            <BooksTable/>
+            <BooksTable />
           </div>
         ) : (
-          <p className="text-sm text-gray-500">No books found.</p>
+          <div className="flex justify-center items-center py-12">
+            <p className="text-sm text-gray-500">
+              {query ? 'No books found matching your search.' : 'No books available.'}
+            </p>
+          </div>
         )}
       </div>
-
     </div>
   );
 };

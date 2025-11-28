@@ -244,6 +244,7 @@ const searchBooks = async (req, res) => {
       where: whereCondition,
       include: [{
         model: Branch,
+         as: 'book_branch',
         attributes: ['id', 'name', 'town_city']
       }],
       limit: 50

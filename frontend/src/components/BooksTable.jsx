@@ -1,86 +1,66 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { QrCode } from "lucide-react";
 import { toast } from "react-toastify";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
+import useAuthStore from "../stores/useAuthStore";
 
 const BooksTable = () => {
-  const [books, setBooks] = useState([
-    {
-      id: 1,
-      book_id: "BK001",
-      title: "The Great Gatsby",
-      author: "F. Scott Fitzgerald",
-      year: "1925",
-      edition: "First Edition",
-      stock: 0
-    },
-    {
-      id: 2,
-      book_id: "BK002",
-      title: "To Kill a Mockingbird",
-      author: "Harper Lee",
-      year: "1960",
-      edition: "Revised Edition",
-      stock: 3
-    },
-    {
-      id: 3,
-      book_id: "BK003",
-      title: "1984",
-      author: "George Orwell",
-      year: "1949",
-      edition: "",
-      stock: 8
-    },
-    {
-      id: 4,
-      book_id: "BK004",
-      title: "Pride and Prejudice",
-      author: "Jane Austen",
-      year: "1813",
-      edition: "Collector's Edition",
-      stock: 2
-    },
-    {
-      id: 5,
-      book_id: "BK005",
-      title: "Moby Dick",
-      author: "Herman Melville",
-      year: "1851",
-      edition: "",
-      stock: 0
-    },
-    {
-      id: 6,
-      book_id: "BK006",
-      title: "The Catcher in the Rye",
-      author: "J.D. Salinger",
-      year: "1951",
-      edition: "Modern Edition",
-      stock: 6
-    },
-    {
-      id: 7,
-      book_id: "BK007",
-      title: "Brave New World",
-      author: "Aldous Huxley",
-      year: "1932",
-      edition: "",
-      stock: 0
-    },
-    {
-      id: 8,
-      book_id: "BK008",
-      title: "The Hobbit",
-      author: "J.R.R. Tolkien",
-      year: "1937",
-      edition: "Illustrated Edition",
-      stock: 7
-    }
-  ]);
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const { token } = useAuthStore();
 
-  // NEW QR CODE GENERATOR (REAL QR, using qrcode library)
+  // Fetch books from backend
+  useEffect(() => {
+    fetchBooks();
+  }, []);
+
+  const fetchBooks = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/books?page=1&limit=100`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to fetch books');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to fetch books');
+      }
+
+      const booksData = result.data || [];
+      
+      // Transform backend data to match the EXACT same format as original
+      const transformedBooks = booksData.map((book, index) => ({
+        id: book.id, // Keep the actual book ID
+        book_id: `${book.id}`, // Generate book_id for display
+        title: book.title || "Untitled",
+        author: book.author || "Unknown Author",
+        year: book.publication_year?.toString() || "Unknown",
+        edition: book.edition || "",
+        stock: book.stock || 0
+      }));
+
+      setBooks(transformedBooks);
+
+    } catch (error) {
+      console.error('Error fetching books:', error);
+      toast.error(error.message || 'Failed to load books');
+      setBooks([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // NEW QR CODE GENERATOR (REAL QR, using qrcode library) - PRESERVED EXACTLY
   const generateQRCode = async (text) => {
     try {
       const dataUrl = await QRCode.toDataURL(text, {
@@ -99,7 +79,7 @@ const BooksTable = () => {
     }
   };
 
-  // SINGLE BOOK PDF GENERATION
+  // SINGLE BOOK PDF GENERATION - PRESERVED EXACTLY
   const generateSingleBookPDF = async (book) => {
     try {
       const doc = new jsPDF();
@@ -112,7 +92,7 @@ const BooksTable = () => {
       doc.setFont("helvetica", "normal");
       doc.text(`ID: ${book.book_id}`, 105, 30, { align: "center" });
 
-      // Get real QR code
+      // Get real QR code - USING THE EXACT SAME book.book_id AS BEFORE
       const qrDataUrl = await generateQRCode(book.book_id);
 
       const qrSize = 100;
@@ -128,7 +108,7 @@ const BooksTable = () => {
     }
   };
 
-  // MULTI-BOOK PDF GENERATION
+  // MULTI-BOOK PDF GENERATION - PRESERVED EXACTLY
   const generateMultipleBooksPDF = async (books) => {
     try {
       const doc = new jsPDF();
@@ -237,6 +217,16 @@ const BooksTable = () => {
     }
   };
 
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="flex justify-center items-center py-12">
+          <p className="text-sm text-gray-500">Loading books...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
       <div className="px-6 py-4 border-b border-gray-200 flex flex-col md:flex-row justify-between items-center">
@@ -248,7 +238,10 @@ const BooksTable = () => {
         <div>
           <button
             onClick={handleGetAllQRCode}
-            className="px-4 py-2 rounded-sm bg-blue-400 text-white hover:bg-blue-500 transition-colors duration-200 flex items-center gap-2"
+            disabled={books.length === 0}
+            className={`px-4 py-2 rounded-sm bg-blue-400 text-white hover:bg-blue-500 transition-colors duration-200 flex items-center gap-2 ${
+              books.length === 0 ? "opacity-50 cursor-not-allowed" : ""
+            }`}
           >
             <QrCode className="w-4 h-4" />
             Generate All QR Codes
