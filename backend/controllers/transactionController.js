@@ -1,0 +1,278 @@
+const Transaction = require('../models/Transaction');
+const Reservation = require('../models/Reservation');
+const Borrowing = require('../models/Borrowing');
+const Transfer = require('../models/Transfer');
+const Book = require('../models/Book');
+const User = require('../models/User');
+const Branch = require('../models/Branch');
+const NotificationService = require('../services/notificationService');
+
+// Reserve a book
+const reserveBook = async (req, res) => {
+  try {
+    const { book_id, pickup_branch_id } = req.body;
+    const user_id = req.user.id;
+
+    // Check if book exists and has stock
+    const book = await Book.findByPk(book_id);
+    if (!book) {
+      return res.status(404).json({
+        success: false,
+        message: 'Book not found'
+      });
+    }
+
+    // Create transaction
+    const transaction = await Transaction.create({
+      user_id,
+      book_id,
+      branch_id: pickup_branch_id,
+      type: 'reservation',
+      status: 'pending',
+      created_by: req.user.id
+    });
+
+    // Create reservation (2-day pickup window)
+    const reservationExpires = new Date();
+    reservationExpires.setDate(reservationExpires.getDate() + 2);
+
+    const reservation = await Reservation.create({
+      transaction_id: transaction.id,
+      reservation_expires: reservationExpires,
+      pickup_branch_id
+    });
+
+    // Send reservation confirmation
+    const user = await User.findByPk(user_id);
+    const branch = await Branch.findByPk(pickup_branch_id);
+
+    await NotificationService.sendNotification('reservation_confirmation', user_id, {
+      book,
+      transaction: { ...reservation.toJSON(), branch }
+    });
+
+    // Check if reservation can be marked ready immediately
+    if (book.stock > 0) {
+      await NotificationService.checkReservationReady(book_id, pickup_branch_id);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Book reserved successfully',
+      data: {
+        transaction,
+        reservation
+      }
+    });
+  } catch (error) {
+    console.error('Reserve book error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error reserving book',
+      error: error.message
+    });
+  }
+};
+
+// Create borrow transaction (pending QR scan)
+const borrowBook = async (req, res) => {
+  try {
+    const { book_id } = req.body;
+    const user_id = req.user.id;
+    const branch_id = req.user.branch_id;
+
+    const book = await Book.findByPk(book_id);
+    if (!book) {
+      return res.status(404).json({
+        success: false,
+        message: 'Book not found'
+      });
+    }
+
+    if (book.stock <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Book is out of stock'
+      });
+    }
+
+    // Create borrow transaction (pending QR scan)
+    const transaction = await Transaction.create({
+      user_id,
+      book_id,
+      branch_id,
+      type: 'borrow',
+      status: 'pending', // Will become active after QR scan
+      created_by: req.user.id
+    });
+
+    // Calculate due date (14 days from now)
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 14);
+
+    const borrowing = await Borrowing.create({
+      transaction_id: transaction.id,
+      due_date: dueDate
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Borrow transaction created. Please scan QR code to complete.',
+      data: {
+        transaction,
+        borrowing
+      }
+    });
+  } catch (error) {
+    console.error('Borrow book error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error creating borrow transaction',
+      error: error.message
+    });
+  }
+};
+
+// Scan QR code for outgoing (borrowing)
+const scanOutgoing = async (req, res) => {
+  try {
+    const { transaction_id } = req.body;
+    
+    const transaction = await Transaction.findByPk(transaction_id, {
+      include: [Borrowing, Book]
+    });
+
+    if (!transaction || transaction.type !== 'borrow') {
+      return res.status(404).json({
+        success: false,
+        message: 'Borrow transaction not found'
+      });
+    }
+
+    if (transaction.qr_scanned) {
+      return res.status(400).json({
+        success: false,
+        message: 'Book already scanned out'
+      });
+    }
+
+    // Update transaction as scanned
+    await transaction.update({
+      qr_scanned: true,
+      scanned_by: req.user.id,
+      scanned_at: new Date(),
+      status: 'active'
+    });
+
+    // Update book stock
+    await Book.decrement('stock', { where: { id: transaction.book_id } });
+
+    // Send borrowing confirmation
+    const user = await User.findByPk(transaction.user_id);
+    await NotificationService.sendNotification('borrow_confirmation', transaction.user_id, {
+      book: transaction.Book,
+      borrowing: transaction.Borrowing
+    });
+
+    res.json({
+      success: true,
+      message: 'Book scanned out successfully',
+      data: transaction
+    });
+  } catch (error) {
+    console.error('Scan outgoing error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error scanning book out',
+      error: error.message
+    });
+  }
+};
+
+// Scan QR code for incoming (return)
+const scanIncoming = async (req, res) => {
+  try {
+    const { transaction_id } = req.body;
+    
+    const transaction = await Transaction.findByPk(transaction_id, {
+      include: [Borrowing, Book]
+    });
+
+    if (!transaction || transaction.type !== 'borrow' || !transaction.qr_scanned) {
+      return res.status(404).json({
+        success: false,
+        message: 'Active borrow transaction not found'
+      });
+    }
+
+    // Update as returned
+    const returnedDate = new Date();
+    await transaction.update({
+      status: 'completed'
+    });
+
+    await transaction.Borrowing.update({
+      returned_date: returnedDate
+    });
+
+    // Update book stock
+    await Book.increment('stock', { where: { id: transaction.book_id } });
+
+    // Send return confirmation
+    await NotificationService.sendNotification('return_confirmation', transaction.user_id, {
+      book: transaction.Book
+    });
+
+    res.json({
+      success: true,
+      message: 'Book returned successfully',
+      data: transaction
+    });
+  } catch (error) {
+    console.error('Scan incoming error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error scanning book in',
+      error: error.message
+    });
+  }
+};
+
+// Get user transactions
+const getUserTransactions = async (req, res) => {
+  try {
+    const user_id = req.user.id;
+
+    const transactions = await Transaction.findAll({
+      where: { user_id },
+      include: [
+        { model: Book, attributes: ['id', 'title', 'author'] },
+        { model: Branch, attributes: ['id', 'name'] },
+        { model: Reservation },
+        { model: Borrowing },
+        { model: Transfer }
+      ],
+      order: [['created_at', 'DESC']]
+    });
+
+    res.json({
+      success: true,
+      data: transactions
+    });
+  } catch (error) {
+    console.error('Get transactions error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching transactions',
+      error: error.message
+    });
+  }
+};
+
+module.exports = {
+  reserveBook,
+  borrowBook,
+  scanOutgoing,
+  scanIncoming,
+  getUserTransactions
+};
