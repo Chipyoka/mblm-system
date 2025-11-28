@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import ProtectedRoute from './components/ProtectedRoute';
+
 import { ToastContainer } from "react-toastify";
 
 import './styles/App.css'
@@ -19,12 +21,21 @@ function App() {
     <>
       <BrowserRouter>
       <Routes>
+        <Route path="*" element={<NotFound />} />      {/* Catch-all 404 */}
+
         <Route path="/" element={<Home />} />         
         <Route path="/register" element={<Register />} />         
-        <Route path="/staff/login" element={<StaffLogin />} />         
-        <Route path="/portal" element={<Portal />} />         
-        <Route path="/staff/dashboard" element={<Dashboard />} />         
-        <Route path="*" element={<NotFound />} />      {/* Catch-all 404 */}
+        <Route path="/staff/login" element={<StaffLogin />} />
+        
+        {/* user portal*/}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/portal" element={<Portal />} />      
+        </Route>
+
+        {/* staff and admin routes  */}
+        <Route element={<ProtectedRoute staffOnly={true}/>}>
+            <Route path="/staff/dashboard" element={<Dashboard />} />         
+        </Route>
       </Routes>
     </BrowserRouter>
 
