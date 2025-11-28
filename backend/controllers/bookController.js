@@ -1,5 +1,4 @@
-const Book = require('../models/Book');
-const Branch = require('../models/Branch');
+const { Book, Branch, Op } = require('../models');
 
 // Create new book
 const createBook = async (req, res) => {
@@ -39,7 +38,7 @@ const createBook = async (req, res) => {
   }
 };
 
-// Get all books (branch-filtered for staff, all for admin)
+// get books
 const getBooks = async (req, res) => {
   try {
     const { page = 1, limit = 10, search } = req.query;
@@ -67,6 +66,7 @@ const getBooks = async (req, res) => {
       where: whereCondition,
       include: [{
         model: Branch,
+        as: 'book_branch',  // Updated alias
         attributes: ['id', 'name', 'town_city']
       }],
       order: [['title', 'ASC']],
@@ -93,12 +93,13 @@ const getBooks = async (req, res) => {
   }
 };
 
-// Get single book
+// get books
 const getBook = async (req, res) => {
   try {
     const book = await Book.findByPk(req.params.id, {
       include: [{
         model: Branch,
+        as: 'book_branch',  // Updated alias
         attributes: ['id', 'name', 'town_city']
       }]
     });

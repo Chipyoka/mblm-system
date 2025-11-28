@@ -1,5 +1,4 @@
-const User = require('../models/User');
-const Branch = require('../models/Branch');
+const { Book, Branch, User, Transaction } = require('../models');
 const { Op } = require('sequelize');
 
 // Get all users with filtering and pagination
@@ -51,6 +50,7 @@ const getUsers = async (req, res) => {
       where: whereCondition,
       include: [{
         model: Branch,
+        as: 'user_branch',  // Updated alias
         attributes: ['id', 'name', 'town_city']
       }],
       attributes: { exclude: ['password'] },

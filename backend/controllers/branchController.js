@@ -1,4 +1,4 @@
-const Branch = require('../models/Branch');
+const { Book, Branch, User, Transaction } = require('../models');
 
 // Create new branch (Admin only)
 const createBranch = async (req, res) => {

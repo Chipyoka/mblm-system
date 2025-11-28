@@ -1,6 +1,5 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
-const Branch = require('./Branch');
 
 const Book = sequelize.define('Book', {
   id: {
@@ -58,14 +57,5 @@ const Book = sequelize.define('Book', {
   }
 });
 
-// Define associations
-Book.belongsTo(Branch, {
-  foreignKey: 'branch_id',
-  as: 'branch'
-});
 
-Branch.hasMany(Book, {
-  foreignKey: 'branch_id',
-  as: 'books'
-});
 module.exports = Book;

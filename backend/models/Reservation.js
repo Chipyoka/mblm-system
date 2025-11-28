@@ -34,4 +34,5 @@ const Reservation = sequelize.define('Reservation', {
   updatedAt: 'updated_at'
 });
 
+
 module.exports = Reservation;

@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
 
+
 const Borrowing = sequelize.define('Borrowing', {
   id: {
     type: DataTypes.INTEGER,
@@ -34,5 +35,7 @@ const Borrowing = sequelize.define('Borrowing', {
   createdAt: 'created_at',
   updatedAt: 'updated_at'
 });
+
+
 
 module.exports = Borrowing;

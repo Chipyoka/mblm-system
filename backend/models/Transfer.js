@@ -46,4 +46,6 @@ const Transfer = sequelize.define('Transfer', {
   updatedAt: 'updated_at'
 });
 
+
+
 module.exports = Transfer;

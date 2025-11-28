@@ -1,8 +1,5 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
-const Reservation = require('./Reservation');
-const Borrowing = require('./Borrowing');
-const Transfer = require('./Transfer');
 
 const Transaction = sequelize.define('Transaction', {
   id: {
@@ -54,31 +51,6 @@ const Transaction = sequelize.define('Transaction', {
 });
 
 // Associations
-Transaction.hasOne(Reservation, {
-  foreignKey: 'transaction_id',
-  as: 'reservation'
-});
 
-Transaction.hasOne(Borrowing, {
-  foreignKey: 'transaction_id', 
-  as: 'borrowing'
-});
-
-Transaction.hasOne(Transfer, {
-  foreignKey: 'transaction_id',
-  as: 'transfer'
-});
-
-Reservation.belongsTo(Transaction, {
-  foreignKey: 'transaction_id'
-});
-
-Borrowing.belongsTo(Transaction, {
-  foreignKey: 'transaction_id'
-});
-
-Transfer.belongsTo(Transaction, {
-  foreignKey: 'transaction_id'
-});
 
 module.exports = Transaction;

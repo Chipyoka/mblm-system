@@ -1,10 +1,5 @@
-const Transaction = require('../models/Transaction');
-const Reservation = require('../models/Reservation');
-const Borrowing = require('../models/Borrowing');
-const Transfer = require('../models/Transfer');
-const Book = require('../models/Book');
-const User = require('../models/User');
-const Branch = require('../models/Branch');
+
+const { Book, Branch, User, Transaction,Reservation, Borrowing, Transfer } = require('../models');
 const NotificationService = require('../services/notificationService');
 
 // Reserve a book
@@ -243,17 +238,34 @@ const getUserTransactions = async (req, res) => {
   try {
     const user_id = req.user.id;
 
-    const transactions = await Transaction.findAll({
-      where: { user_id },
-      include: [
-        { model: Book, attributes: ['id', 'title', 'author'] },
-        { model: Branch, attributes: ['id', 'name'] },
-        { model: Reservation },
-        { model: Borrowing },
-        { model: Transfer }
-      ],
-      order: [['created_at', 'DESC']]
-    });
+ const transactions = await Transaction.findAll({
+  where: { user_id },
+  include: [
+    { 
+      model: Book, 
+      as: 'transaction_book',
+      attributes: ['id', 'title', 'author'] 
+    },
+    { 
+      model: Branch, 
+      as: 'transaction_branch',
+      attributes: ['id', 'name'] 
+    },
+    { 
+      model: Reservation, 
+      as: 'transaction_reservation' 
+    },
+    { 
+      model: Borrowing, 
+      as: 'transaction_borrowing' 
+    },
+    { 
+      model: Transfer, 
+      as: 'transaction_transfer' 
+    }
+  ],
+  order: [['created_at', 'DESC']]
+});
 
     res.json({
       success: true,

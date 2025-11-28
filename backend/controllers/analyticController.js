@@ -1,7 +1,5 @@
-const Book = require('../models/Book');
-const Transaction = require('../models/Transaction');
-const User = require('../models/User');
-const Borrowing = require('../models/Borrowing');
+
+const { Book, Branch, User, Transaction, Borrowing } = require('../models');
 const { Sequelize, Op } = require('sequelize');
 
 // Get dashboard totals

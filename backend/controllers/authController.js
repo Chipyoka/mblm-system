@@ -1,7 +1,6 @@
 const { generateToken } = require('../utils/jwt');
-const User = require('../models/User');
-const Branch = require('../models/Branch');
 const bcrypt = require('bcryptjs');
+const { Book, Branch, User, Transaction } = require('../models');
 
 // Register new user
 const register = async (req, res) => {
@@ -53,7 +52,12 @@ const login = async (req, res) => {
     // Check if user exists and is active
     const user = await User.findOne({
       where: { email, is_active: true },
-      attributes: { include: ['password'] } // Include password for verification
+      attributes: { include: ['password'] },
+      include: [{
+        model: Branch,
+        as: 'user_branch',  // Updated alias
+        attributes: ['id', 'name', 'town_city', 'province']
+      }]
     });
 
     if (!user) {
