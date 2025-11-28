@@ -43,8 +43,8 @@ const AddBook = () => {
                         <label htmlFor="author">Edition (Optional)</label>
                         <div className="rounded-sm flex flex-col border my-2 bg-white border-gray-300 py-2 px-4 focus-within:border-blue-400">
                         <input 
-                            type="number" 
-                            placeholder="2"
+                            type="text" 
+                            placeholder="Second edition"
                             className="outline-none w-full bg-transparent" 
                         />
                         </div>

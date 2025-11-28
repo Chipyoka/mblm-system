@@ -248,7 +248,7 @@ const BooksTable = () => {
         <div>
           <button
             onClick={handleGetAllQRCode}
-            className="px-4 py-2 rounded-sm bg-blue-500 text-white hover:bg-blue-600 transition-colors duration-200 flex items-center gap-2"
+            className="px-4 py-2 rounded-sm bg-blue-400 text-white hover:bg-blue-500 transition-colors duration-200 flex items-center gap-2"
           >
             <QrCode className="w-4 h-4" />
             Generate All QR Codes
@@ -317,7 +317,7 @@ const BooksTable = () => {
                 <td className="px-6 py-4 whitespace-nowrap">
                   <button
                     onClick={() => handleGetQRCode(book.book_id)}
-                    className="px-3 py-2 rounded-sm text-sm bg-blue-500 text-white hover:bg-blue-600 transition-colors duration-200 flex items-center gap-2"
+                    className="px-3 py-2 rounded-sm text-sm bg-blue-400 text-white hover:bg-blue-500 transition-colors duration-200 flex items-center gap-2"
                   >
                     <QrCode className="w-4 h-4" />
                     Get QR Code
