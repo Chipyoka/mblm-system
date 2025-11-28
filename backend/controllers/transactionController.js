@@ -238,34 +238,34 @@ const getUserTransactions = async (req, res) => {
   try {
     const user_id = req.user.id;
 
- const transactions = await Transaction.findAll({
-  where: { user_id },
-  include: [
-    { 
-      model: Book, 
-      as: 'transaction_book',
-      attributes: ['id', 'title', 'author', 'publication_year'] 
-    },
-    { 
-      model: Branch, 
-      as: 'transaction_branch',
-      attributes: ['id', 'name'] 
-    },
-    { 
-      model: Reservation, 
-      as: 'transaction_reservation' 
-    },
-    { 
-      model: Borrowing, 
-      as: 'transaction_borrowing' 
-    },
-    { 
-      model: Transfer, 
-      as: 'transaction_transfer' 
-    }
-  ],
-  order: [['created_at', 'DESC']]
-});
+    const transactions = await Transaction.findAll({
+      where: { user_id },
+      include: [
+        { 
+          model: Book, 
+          as: 'transaction_book', 
+          attributes: ['id', 'title', 'author'] 
+        },
+        { 
+          model: Branch, 
+          as: 'transaction_branch', 
+          attributes: ['id', 'name'] 
+        },
+        { 
+          model: Reservation, 
+          as: 'transaction_reservation' 
+        },
+        { 
+          model: Borrowing, 
+          as: 'transaction_borrowing' 
+        },
+        { 
+          model: Transfer, 
+          as: 'transaction_transfer' 
+        }
+      ],
+      order: [['created_at', 'DESC']]
+    });
 
     res.json({
       success: true,
@@ -281,10 +281,92 @@ const getUserTransactions = async (req, res) => {
   }
 };
 
+
+// Get staff details
+const getBranchTransactions = async (req, res) => {
+  try {
+    // Only staff and admin can access
+    if (req.user.role === 'user') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Staff or admin required.'
+      });
+    }
+
+    const { page = 1, limit = 10, status, type } = req.query;
+    const offset = (page - 1) * limit;
+
+    let whereCondition = {};
+    
+    // Staff users only see transactions from their branch
+    if (!req.user.is_admin) {
+      whereCondition.branch_id = req.user.branch_id;
+    }
+
+    // Optional filters
+    if (status) whereCondition.status = status;
+    if (type) whereCondition.type = type;
+
+    const { count, rows: transactions } = await Transaction.findAndCountAll({
+      where: whereCondition,
+      include: [
+        { 
+          model: User, 
+          as: 'transaction_user',
+          attributes: ['id', 'full_name', 'email', 'role']
+        },
+        { 
+          model: Book, 
+          as: 'transaction_book', 
+          attributes: ['id', 'title', 'author'] 
+        },
+        { 
+          model: Branch, 
+          as: 'transaction_branch', 
+          attributes: ['id', 'name'] 
+        },
+        { 
+          model: Reservation, 
+          as: 'transaction_reservation' 
+        },
+        { 
+          model: Borrowing, 
+          as: 'transaction_borrowing' 
+        },
+        { 
+          model: Transfer, 
+          as: 'transaction_transfer' 
+        }
+      ],
+      order: [['created_at', 'DESC']],
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+
+    res.json({
+      success: true,
+      data: transactions,
+      pagination: {
+        current: parseInt(page),
+        total: Math.ceil(count / limit),
+        totalTransactions: count
+      }
+    });
+  } catch (error) {
+    console.error('Get branch transactions error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching branch transactions',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   reserveBook,
   borrowBook,
   scanOutgoing,
   scanIncoming,
-  getUserTransactions
+  getUserTransactions,
+  getBranchTransactions
 };

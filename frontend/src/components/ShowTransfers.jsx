@@ -1,5 +1,5 @@
 import CheckTransfer from "./CheckTransfer";
-import TransferTable from "./TransferTable";
+import TransferTable from "./TransactionsTable";
 
 
 
