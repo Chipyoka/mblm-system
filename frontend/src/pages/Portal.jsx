@@ -1,4 +1,5 @@
 import {useState, useEffect} from 'react';
+import useAuthStore from '../stores/useAuthStore';
 
 import Topbar from '../components/Topbar';
 import SidePanel from '../components/SidePanel';
@@ -13,6 +14,7 @@ import useNav from "../stores/useNavStore.js"
 const Portal = () => {
     const [loading, setLoading] = useState(true);
     const { activeItem, setActiveItem } = useNav();
+      const { isAuthenticated, user, logout } = useAuthStore();
 
     useEffect(() => {
         // Show loading whenever activeItem changes
@@ -29,7 +31,7 @@ const Portal = () => {
     return(
         <>
             <div className="flex flex-col h-dvh max-h-dvh overflow-hidden">
-                <Topbar user={{role: "user", email: "user@example.com", isAdmin: false}}/>
+                <Topbar user={user} logout={logout}/>
                 <div className="w-full flex flex-1">
                     <SidePanel>
                         <UserSideMenu activeItem={activeItem} setActiveItem={setActiveItem} />
