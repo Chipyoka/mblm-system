@@ -244,7 +244,7 @@ const getUserTransactions = async (req, res) => {
     { 
       model: Book, 
       as: 'transaction_book',
-      attributes: ['id', 'title', 'author'] 
+      attributes: ['id', 'title', 'author', 'publication_year'] 
     },
     { 
       model: Branch, 

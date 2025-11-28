@@ -1,36 +1,110 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
+import useAuthStore from "../stores/useAuthStore";
 
-const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, isStaff=false }) => {
-  const [isCurrentlyReserved, setIsCurrentlyReserved] = useState(isReserved);
+const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, isStaff = false }) => {
+  const [loading, setLoading] = useState(false);
+  const { token, user } = useAuthStore();
 
-  const handleUnreserve = () => {
-    setIsCurrentlyReserved(false);
-    toast.success("Book unreserved.");
-    
-    // Notify parent component to remove this book from reserved list
-    if (onUnreserve) {
-      onUnreserve(book.id);
+  const handleReserve = async () => {
+    if (!user?.branch_id) {
+      toast.error("Please set your preferred branch in your profile first");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/transactions/reserve`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          book_id: book.id,
+          pickup_branch_id: user.branch_id
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to reserve book');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to reserve book');
+      }
+
+      toast.success("Book reserved successfully! Please pick it up within 2 days.");
+
+    } catch (error) {
+      console.error('Error reserving book:', error);
+      toast.error(error.message || 'Failed to reserve book');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleReserve = () => {
-    toast.success("Book reserved. Please pick it up at the library branch.");
-    setIsCurrentlyReserved(true);
+  const handleBorrow = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/transactions/borrow`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          book_id: book.id
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to borrow book');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to borrow book');
+      }
+
+      toast.success("Book borrowed successfully!");
+
+    } catch (error) {
+      console.error('Error borrowing book:', error);
+      toast.error(error.message || 'Failed to borrow book');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const getStatusColor = (status) => {
-    return status === "available" ? "text-green-400" : "text-red-400";
-  };
+  const handleUnreserve = async () => {
+    setLoading(true);
+    try {
+      // Since we don't have a direct unreserve endpoint, show info message
+      toast.info("Please contact library staff to cancel your reservation");
+      
+      // Notify parent component to remove from UI (for ShowBorrows component)
+      if (onUnreserve) {
+        onUnreserve(book.id);
+      }
 
-  // If this card was reserved and now it's unreserved, don't render it
-  if (isReserved && !isCurrentlyReserved) {
-    return null;
-  }
+    } catch (error) {
+      console.error('Error unreserving book:', error);
+      toast.error('Failed to unreserve book');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleButtonClick = () => {
-    if (isCurrentlyReserved) {
+    if (isReserved) {
       handleUnreserve();
+    } else if (isBorrowed) {
+      // Already borrowed, no action
+      return;
     } else {
       handleReserve();
     }
@@ -38,11 +112,30 @@ const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, i
 
   const getButtonText = () => {
     if (isBorrowed) return "Borrowed";
-    if (isCurrentlyReserved) return "Unreserve";
-    return "Borrow";
+    if (isReserved) return "Unreserve";
+    if (loading) return "Processing...";
+    return "Reserve";
   };
 
-  const isButtonDisabled = isBorrowed || book.status !== "available";
+  const isButtonDisabled = isBorrowed || book.stock === 0 || loading;
+
+  const getStatusText = () => {
+    if (isBorrowed) return "borrowed";
+    if (isReserved) return "reserved";
+    return book.stock > 0 ? "available" : "out of stock";
+  };
+
+  const getStatusColor = (status) => {
+    if (status === "available") return "text-green-400";
+    if (status === "borrowed" || status === "reserved") return "text-blue-400";
+    return "text-red-400";
+  };
+
+  // If this card was reserved and now it's unreserved, don't render it (for ShowBorrows)
+  if (isReserved && onUnreserve) {
+    // This handles the case where parent expects the card to disappear after unreserve
+    // The actual removal will be handled by the parent's onUnreserve callback
+  }
 
   return (
     <div className="border border-gray-200 rounded-md overflow-hidden pb-2 hover:shadow-md transition-shadow duration-300 flex flex-col">
@@ -60,18 +153,29 @@ const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, i
           Author: <span className="font-semibold">{book?.author ?? "Unknown Author"}</span>
         </p>
         <p className="text-sm text-gray-500">
-          Year: <span className="font-semibold">{book?.year ?? "No Year"}</span>
+          Year: <span className="font-semibold">{book?.publication_year ?? "No Year"}</span>
         </p>
         
         <div className="flex justify-between items-center mt-3">
-          <p className="text-sm text-blue-400">{book?.branch ?? "No Branch"}</p>
+         
+
+          {isReserved ? (
+             <p className="text-sm text-blue-400 capitalize">
+              { book?.transaction_branch?.name ?? "-"}
+            </p>
+          ) : (
+             <p className="text-sm text-blue-400 capitalize">
+              {book?.book_branch?.name ?? "No Branch"}
+            </p>
+          )}
           <p className="text-xs uppercase font-medium">
-            <span className={getStatusColor(book.status)}>
-              {book?.status}
+            <span className={getStatusColor(getStatusText())}>
+              {getStatusText()}
             </span>
           </p>
         </div>
       </div>
+      
       {!isStaff && !isBorrowed && (
         <div className="border-t border-gray-200 p-2 space-y-1">
           <button

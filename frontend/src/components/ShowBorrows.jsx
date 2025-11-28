@@ -55,8 +55,8 @@ const ShowBorrows = () => {
         id: transaction.book_id,
         title: transaction.transaction_book?.title,
         author: transaction.transaction_book?.author,
-        year: transaction.transaction_book?.publication_year,
-        branch: transaction.transaction_branch?.name,
+        publication_year: transaction.transaction_book?.publication_year,
+        book_branch: transaction.transaction_branch?.name,
         status: "available" // Default status for BookCard
       };
 

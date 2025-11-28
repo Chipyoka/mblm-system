@@ -1,4 +1,5 @@
 import {useState, useEffect} from 'react';
+import useAuthStore from '../stores/useAuthStore';
 
 import Topbar from '../components/Topbar';
 import SidePanel from '../components/SidePanel';
@@ -14,6 +15,9 @@ import useAdminNav from "../stores/useAdminNavStore.js"
 const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const { activeItem, setActiveItem } = useAdminNav();
+    const { isAuthenticated, user, logout } = useAuthStore();
+
+
     useEffect(() => {
         // Show loading whenever activeItem changes
         setLoading(true);
@@ -31,7 +35,7 @@ const Dashboard = () => {
     return(
         <>
             <div className="flex flex-col h-dvh max-h-dvh overflow-hidden">
-                <Topbar user={{role: "staff", email: "staff@example.com", isAdmin: false}}/>
+                <Topbar user={user} logout={logout}/>
                 <div className="w-full flex flex-1">
                     <SidePanel>
                         <AdminSideMenu activeItem={activeItem} setActiveItem={setActiveItem} />
