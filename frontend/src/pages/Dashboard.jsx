@@ -52,7 +52,7 @@ const Dashboard = () => {
                             ) : (
                                 <>
                                     {activeItem === "home" && (
-                                        <ShowDashboard isAdmin={false} />
+                                        <ShowDashboard isAdmin={user?.is_admin} />
                                     )}
                                     {activeItem === "transfers" && (
                                         <ShowTransfers/>

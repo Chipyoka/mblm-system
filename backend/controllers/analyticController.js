@@ -11,6 +11,7 @@ const getDashboardTotals = async (req, res) => {
     const booksDue = await Transaction.count({
       include: [{
         model: Borrowing,
+        as: 'transaction_borrowing', 
         where: {
           due_date: { [Op.gte]: new Date() },
           returned_date: null
@@ -27,6 +28,7 @@ const getDashboardTotals = async (req, res) => {
     const bookTransfers = await Transaction.count({
       include: [{
         model: require('../models/Transfer'),
+        as : 'transaction_transfer',
         where: {
           transfer_status: { [Op.in]: ['pending', 'in_transit'] }
         }
@@ -126,6 +128,7 @@ const getChartData = async (req, res) => {
         const count = await Transaction.count({
           include: [{
             model: Borrowing,
+            as: 'transaction_borrowing', 
             where: {
               returned_date: {
                 [Op.between]: [week.start, week.end]
