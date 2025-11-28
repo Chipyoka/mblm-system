@@ -1,33 +1,89 @@
 import { useState, useEffect } from "react";
+import { toast } from "react-toastify";
+import useAuthStore from "../stores/useAuthStore";
 import BookCard from "./BookCard";
 
 const ShowBorrows = () => {
-  const [books, setBooks] = useState([]);
   const [reservedBooks, setReservedBooks] = useState([]);
   const [borrowedBooks, setBorrowedBooks] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const { token } = useAuthStore();
 
   useEffect(() => {
-    const sampleBooks = [
-      { id: 1, title: "The Great Gatsby", author: "F. Scott Fitzgerald", year: "1925", branch: "Downtown", status: "available" },
-      { id: 2, title: "To Kill a Mockingbird", author: "Harper Lee", year: "1960", branch: "Uptown", status: "available" },
-      { id: 3, title: "1984", author: "George Orwell", year: "1949", branch: "Midtown", status: "available" },
-      { id: 4, title: "Pride and Prejudice", author: "Jane Austen", year: "1813", branch: "Eastside", status: "available" },
-      { id: 5, title: "Moby Dick", author: "Herman Melville", year: "1851", branch: "Westside", status: "available" }
-    ];
-
-    setBooks(sampleBooks);
-    
-    // In a real app, this would come from API based on current user's reservations
-    const userReservedBooks = [sampleBooks[0], sampleBooks[1]]; // User reserved first 2 books
-    setReservedBooks(userReservedBooks);
-    
-    // In a real app, this would come from API based on current user's borrows
-    const userBorrowedBooks = [sampleBooks[2], sampleBooks[3]]; // User borrowed next 2 books
-    setBorrowedBooks(userBorrowedBooks);
+    fetchUserTransactions();
   }, []);
 
-  const handleUnreserve = (bookId) => {
-    setReservedBooks(prev => prev.filter(book => book.id !== bookId));
+  const fetchUserTransactions = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/transactions/my-transactions`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to fetch transactions');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to fetch transactions');
+      }
+
+      const transactions = result.data || [];
+      processTransactions(transactions);
+
+    } catch (error) {
+      console.error('Error fetching transactions:', error);
+      toast.error(error.message || 'Failed to load your books');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const processTransactions = (transactions) => {
+    const reserved = [];
+    const borrowed = [];
+
+    transactions.forEach(transaction => {
+      // Create simple book object that matches BookCard expectations
+      const bookData = {
+        id: transaction.book_id,
+        title: transaction.transaction_book?.title,
+        author: transaction.transaction_book?.author,
+        year: transaction.transaction_book?.publication_year,
+        branch: transaction.transaction_branch?.name,
+        status: "available" // Default status for BookCard
+      };
+
+      // Categorize based on transaction type and status
+      if (transaction.type === 'reservation' && transaction.status !== 'cancelled') {
+        reserved.push(bookData);
+      } else if (transaction.type === 'borrow' && transaction.status === 'active') {
+        borrowed.push(bookData);
+      }
+    });
+
+    setReservedBooks(reserved);
+    setBorrowedBooks(borrowed);
+  };
+
+  const handleUnreserve = async (bookId) => {
+    try {
+      // Since no unreserve endpoint exists, show info message
+      toast.info('Please contact library staff to cancel your reservation');
+      
+      // Optional: Remove from UI temporarily (user can refresh to see actual state)
+      // setReservedBooks(prev => prev.filter(book => book.id !== bookId));
+
+    } catch (error) {
+      console.error('Error unreserving book:', error);
+      toast.error('Failed to cancel reservation');
+    }
   };
 
   const BooksGrid = ({ books, emptyMessage, isReserved = false, isBorrowed = false }) => (
@@ -38,11 +94,21 @@ const ShowBorrows = () => {
           book={book} 
           isReserved={isReserved}
           isBorrowed={isBorrowed}
-          onUnreserve={isReserved ? handleUnreserve : undefined}
+          onUnreserve={isReserved ? () => handleUnreserve(book.id) : undefined}
         />
       ))}
     </div>
   );
+
+  if (loading) {
+    return (
+      <div className="text-gray-600">
+        <div className="flex justify-center items-center py-12">
+          <p className="text-sm text-gray-500">Loading your books...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="text-gray-600">
