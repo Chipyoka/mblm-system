@@ -1,17 +1,19 @@
 import { useState, useEffect } from "react";
 import { Save, Eye, EyeOff } from "lucide-react";
+import { toast } from "react-toastify";
+import useAuthStore from "../stores/useAuthStore";
 
 const ShowProfile = () => {
   const [user, setUser] = useState({
-    fullName: "",
+    full_name: "",
     email: "",
-    branch: ""
+    branch_id: ""
   });
   
   const [password, setPassword] = useState({
-    current: "",
-    new: "",
-    confirm: ""
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: ""
   });
 
   const [showPasswords, setShowPasswords] = useState({
@@ -21,17 +23,67 @@ const ShowProfile = () => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [branches, setBranches] = useState([]);
+  const { token, user: authUser, updateUser } = useAuthStore();
 
-  // Simulate fetching current user data
+  // Fetch user data and branches on component mount
   useEffect(() => {
-    const currentUser = {
-      fullName: "John Doe",
-      email: "john.doe@example.com",
-      branch: "Downtown"
-    };
-    
-    setUser(currentUser);
+    fetchUserData();
+    fetchBranches();
   }, []);
+
+  const fetchUserData = async () => {
+    setProfileLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/auth/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || result.message || 'Failed to fetch user data');
+      }
+
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to fetch user data');
+      }
+
+      const userData = result.data;
+      setUser({
+        full_name: userData.full_name || "",
+        email: userData.email || "",
+        branch_id: userData.branch_id?.toString() || ""
+      });
+
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+      toast.error(error.message || 'Failed to load profile data');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const fetchBranches = async () => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/auth/branches`);
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        setBranches(result.data || []);
+      } else {
+        throw new Error(result.message || 'Failed to fetch branches');
+      }
+    } catch (error) {
+      console.error('Error fetching branches:', error);
+      toast.error('Failed to load branches');
+    }
+  };
 
   const handleProfileChange = (field, value) => {
     setUser(prev => ({
@@ -57,24 +109,100 @@ const ShowProfile = () => {
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     setLoading(true);
-    
-    // Simulate API call
-    setTimeout(() => {
-      console.log("Saving profile:", user);
-      console.log("Password change attempt:", password);
+
+    try {
+      // Update profile information
+      const profileResponse = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: user.full_name,
+          email: user.email
+        })
+      });
+
+      const profileResult = await profileResponse.json();
+
+      if (!profileResponse.ok) {
+        throw new Error(profileResult.error || profileResult.message || 'Failed to update profile');
+      }
+
+      if (!profileResult.success) {
+        throw new Error(profileResult.message || 'Failed to update profile');
+      }
+
+      // Update user in auth store
+      updateUser({
+        full_name: user.full_name,
+        email: user.email
+      });
+
+      toast.success('Profile updated successfully');
+
+      // Change password if all password fields are filled
+      if (password.currentPassword && password.newPassword && password.confirmPassword) {
+        if (password.newPassword !== password.confirmPassword) {
+          toast.error('New passwords do not match');
+          return;
+        }
+
+        if (password.newPassword.length < 6) {
+          toast.error('New password must be at least 6 characters long');
+          return;
+        }
+
+        const passwordResponse = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/auth/change-password`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            currentPassword: password.currentPassword,
+            newPassword: password.newPassword
+          })
+        });
+
+        const passwordResult = await passwordResponse.json();
+
+        if (!passwordResponse.ok) {
+          throw new Error(passwordResult.error || passwordResult.message || 'Failed to change password');
+        }
+
+        if (!passwordResult.success) {
+          throw new Error(passwordResult.message || 'Failed to change password');
+        }
+
+        toast.success('Password changed successfully');
+        
+        // Reset password fields
+        setPassword({
+          currentPassword: "",
+          newPassword: "",
+          confirmPassword: ""
+        });
+      }
+
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast.error(error.message || 'Failed to update profile');
+    } finally {
       setLoading(false);
-      // Reset password fields after attempt
-      setPassword({ current: "", new: "", confirm: "" });
-    }, 300);
+    }
   };
 
-  const branches = [
-    "Downtown",
-    "Uptown", 
-    "Midtown",
-    "Eastside",
-    "Westside"
-  ];
+  if (profileLoading) {
+    return (
+      <div className="text-gray-600">
+        <div className="flex justify-center items-center py-12">
+          <p className="text-sm text-gray-500">Loading profile...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="text-gray-600">
@@ -98,10 +226,11 @@ const ShowProfile = () => {
               </label>
               <input
                 type="text"
-                value={user.fullName}
-                onChange={(e) => handleProfileChange("fullName", e.target.value)}
+                value={user.full_name}
+                onChange={(e) => handleProfileChange("full_name", e.target.value)}
                 className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300"
                 placeholder="Enter your full name"
+                required
               />
             </div>
 
@@ -116,26 +245,28 @@ const ShowProfile = () => {
                 onChange={(e) => handleProfileChange("email", e.target.value)}
                 className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300"
                 placeholder="Enter your email address"
+                required
               />
             </div>
 
-            {/* Branch */}
+            {/* Branch (Read-only) */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Preferred Branch
+                Branch
               </label>
               <select
-                value={user.branch}
-                onChange={(e) => handleProfileChange("branch", e.target.value)}
-                className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300 bg-white"
+                value={user.branch_id}
+                className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300 bg-gray-100 cursor-not-allowed"
+                disabled
               >
                 <option value="">Select a branch</option>
                 {branches.map((branch) => (
-                  <option key={branch} value={branch}>
-                    {branch}
+                  <option key={branch.id} value={branch.id}>
+                    {branch.name} - {branch.town_city}, {branch.province}
                   </option>
                 ))}
               </select>
+              <p className="text-xs text-gray-500 mt-1">Branch cannot be changed</p>
             </div>
           </div>
         </div>
@@ -153,8 +284,8 @@ const ShowProfile = () => {
               <div className="relative">
                 <input
                   type={showPasswords.current ? "text" : "password"}
-                  value={password.current}
-                  onChange={(e) => handlePasswordChange("current", e.target.value)}
+                  value={password.currentPassword}
+                  onChange={(e) => handlePasswordChange("currentPassword", e.target.value)}
                   className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300 pr-12"
                   placeholder="Enter current password"
                 />
@@ -176,10 +307,11 @@ const ShowProfile = () => {
               <div className="relative">
                 <input
                   type={showPasswords.new ? "text" : "password"}
-                  value={password.new}
-                  onChange={(e) => handlePasswordChange("new", e.target.value)}
+                  value={password.newPassword}
+                  onChange={(e) => handlePasswordChange("newPassword", e.target.value)}
                   className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300 pr-12"
                   placeholder="Enter new password"
+                  minLength={6}
                 />
                 <button
                   type="button"
@@ -199,10 +331,11 @@ const ShowProfile = () => {
               <div className="relative">
                 <input
                   type={showPasswords.confirm ? "text" : "password"}
-                  value={password.confirm}
-                  onChange={(e) => handlePasswordChange("confirm", e.target.value)}
+                  value={password.confirmPassword}
+                  onChange={(e) => handlePasswordChange("confirmPassword", e.target.value)}
                   className="w-full rounded-sm border border-gray-300 px-4 py-3 focus:outline-none focus:border-blue-400 transition-colors duration-300 pr-12"
                   placeholder="Confirm new password"
+                  minLength={6}
                 />
                 <button
                   type="button"
