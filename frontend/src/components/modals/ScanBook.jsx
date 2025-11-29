@@ -24,7 +24,7 @@ const ScanBook = () => {
         setLoading(true);
         try {
             const response = await fetch(
-                `${import.meta.env.VITE_BACKEND_URL}/api/transactions/branch-transactions?limit=100`,
+                `${import.meta.env.VITE_BACKEND_URL}/api/transactions/branch-reservations?limit=100`,
                 {
                     method: 'GET',
                     headers: {
@@ -37,19 +37,16 @@ const ScanBook = () => {
             const result = await response.json();
 
             if (!response.ok) {
-                throw new Error(result.error || result.message || 'Failed to fetch transactions');
+                throw new Error(result.error || result.message || 'Failed to fetch reservations');
             }
 
-            if (!result.success) {
-                throw new Error(result.message || 'Failed to fetch transactions');
-            }
-
+        
             setTransactions(result.data || []);
             setFilteredTransactions(result.data || []);
 
         } catch (error) {
-            console.error('Error fetching transactions:', error);
-            toast.error(error.message || 'Failed to load transactions');
+            console.error('Error fetching reservations:', error);
+            toast.error(error.message || 'Failed to load reservations');
         } finally {
             setLoading(false);
         }
@@ -63,13 +60,13 @@ const ScanBook = () => {
         if (!searchQuery.trim()) {
             setFilteredTransactions(transactions);
             setIsFound(false);
-            setMessage("Enter Transaction ID to find records.");
+            setMessage("Enter Reservation ID to find records.");
             return;
         }
 
         const query = searchQuery.trim();
         
-        // Search only by Transaction ID
+        // Search only by reservation ID
         const results = transactions.filter(transaction => 
             transaction.id.toString() === query
         );
@@ -78,7 +75,7 @@ const ScanBook = () => {
         setIsFound(results.length > 0);
         
         if (results.length === 0) {
-            setMessage("No transaction found with this ID.");
+            setMessage("No reservation found with this ID.");
         }
     };
 
@@ -191,7 +188,7 @@ const ScanBook = () => {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        transaction_id: transactionId
+                        reservation_id: transactionId
                     })
                 }
             );
@@ -262,20 +259,14 @@ const ScanBook = () => {
 
             if (actionType === 'outgoing') {
                 // For reservations: Convert to borrow and scan outgoing
-                if (selectedTransaction.type === 'reservation') {
                     // First create borrow transaction
                     const borrowTransaction = await createBorrowTransaction(scannedBookId);
                     
                     // Then process scan outgoing
                     result = await processScanOutgoing(selectedTransaction.id);
-                    
-                    toast.success('Reservation converted to borrowing! Book scanned out successfully. Confirmation email sent to user.');
-                } 
-                // For new borrow transactions (status: pending)
-                else if (selectedTransaction.type === 'borrow' && selectedTransaction.status === 'pending') {
-                    result = await processScanOutgoing(selectedTransaction.id);
                     toast.success('Book scanned out successfully! Confirmation email sent to user.');
-                }
+             
+   
             } 
             else if (actionType === 'incoming') {
                 // For returns
@@ -326,25 +317,23 @@ const ScanBook = () => {
     }
 
     const getTransactionStatus = (transaction) => {
-        if (transaction.type === 'reservation') {
-            return transaction.transaction_reservation?.is_ready ? 'Ready for Pickup' : 'Reserved';
-        } else if (transaction.type === 'borrow') {
-            if (transaction.status === 'pending') return 'Ready for Scan';
-            if (transaction.status === 'active') return 'Borrowed';
-            if (transaction.status === 'completed') return 'Returned';
-        }
+
+        if (transaction.status === 'pending') return 'Ready for Scan';
+        if (transaction.status === 'picked') return 'Picked';
+        if (transaction.status === 'completed') return 'Expired';
+     
         return transaction.status;
     };
 
     const getStatusColor = (status) => {
         switch (status) {
-            case 'active':
+            case 'picked':
             case 'Reserved':
                 return 'bg-blue-100 text-blue-800';
             case 'Ready for Pickup':
             case 'Ready for Scan':
                 return 'bg-green-100 text-green-800';
-            case 'Borrowed':
+            case 'Expired':
                 return 'bg-orange-100 text-orange-800';
             case 'Returned':
             case 'completed':
@@ -355,8 +344,8 @@ const ScanBook = () => {
     };
 
     const canScanTransaction = (transaction) => {
-        if (transaction.type === 'reservation') {
-            return transaction.transaction_reservation?.is_ready; // Can scan only if reservation is ready
+        if (transaction.is_ready) {
+            return true; // Can scan only if reservation is ready
         } else if (transaction.type === 'borrow') {
             return transaction.status === 'pending' || transaction.status === 'active';
         }
@@ -364,15 +353,12 @@ const ScanBook = () => {
     };
 
     const getScanActionText = (transaction) => {
-        if (transaction.type === 'reservation') {
-            return 'Scan Outgoing (Pickup)';
-        } else if (transaction.type === 'borrow') {
-            if (transaction.status === 'pending') {
-                return 'Scan Outgoing (Borrow)';
-            } else if (transaction.status === 'active') {
-                return 'Scan Incoming (Return)';
-            }
+        if (transaction.status === 'pending') {
+            return 'Scan (Borrow)';
+        } else if (transaction.status === 'picked') {
+            return 'Scan (Return)';
         }
+      
         return 'Scan';
     };
 
@@ -401,7 +387,7 @@ const ScanBook = () => {
                             disabled={loading}
                             className="rounded-sm cursor-pointer w-full md:w-auto bg-blue-400 text-white py-3 px-6 hover:bg-blue-500 disabled:bg-blue-300 transition-all duration-300 ease-in-out"
                         >
-                            {loading ? 'Searching...' : 'Find Transaction'}
+                            {loading ? 'Searching...' : 'Search'}
                         </button>
                     </div>
                 </div>
@@ -425,51 +411,34 @@ const ScanBook = () => {
                                         <span className={`px-2 py-1 rounded-sm text-xs font-medium ${getStatusColor(getTransactionStatus(transaction))}`}>
                                             {getTransactionStatus(transaction)}
                                         </span>
-                                        <span className="text-sm text-gray-500">Transaction ID: {transaction.id}</span>
-                                        <span className="text-sm text-gray-500 capitalize">{transaction.type}</span>
                                     </div>
                                     
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <div className="flex items-center gap-2">
                                             <User className="w-4 h-4 text-gray-400" />
                                             <div>
-                                                <span className="text-sm font-medium block">{transaction.transaction_user?.full_name}</span>
-                                                <span className="text-xs text-gray-500">{transaction.transaction_user?.email}</span>
+                                                <span className="text-sm font-medium block">{transaction.reservation_user?.full_name}</span>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <Book className="w-4 h-4 text-gray-400" />
                                             <div>
-                                                <span className="text-sm font-medium block">{transaction.transaction_book?.title}</span>
-                                                <span className="text-xs text-gray-500">by {transaction.transaction_book?.author}</span>
+                                                <span className="text-sm font-medium block">{transaction.reservation_book?.title}</span>
+                                                <span className="text-xs text-gray-500">by {transaction.reservation_book?.author}</span>
                                             </div>
                                         </div>
                                     </div>
-                                    
-                                    {transaction.transaction_borrowing?.due_date && (
+                                
+
+                                    {transaction.reservation_expires && (
                                         <div className="flex items-center gap-2 mt-2">
                                             <Calendar className="w-4 h-4 text-gray-400" />
                                             <span className="text-sm text-gray-600">
-                                                Due: {new Date(transaction.transaction_borrowing.due_date).toLocaleDateString()}
+                                                Pickup by: {new Date(transaction.reservation_expires).toLocaleDateString()}
                                             </span>
                                         </div>
                                     )}
 
-                                    {transaction.transaction_reservation?.reservation_expires && (
-                                        <div className="flex items-center gap-2 mt-2">
-                                            <Calendar className="w-4 h-4 text-gray-400" />
-                                            <span className="text-sm text-gray-600">
-                                                Pickup by: {new Date(transaction.transaction_reservation.reservation_expires).toLocaleDateString()}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {transaction.qr_scanned && (
-                                        <div className="flex items-center gap-2 mt-2">
-                                            <CheckCircle className="w-4 h-4 text-green-500" />
-                                            <span className="text-sm text-green-600">QR Scanned</span>
-                                        </div>
-                                    )}
                                 </div>
                                 
                                 <div className="flex gap-2">
@@ -537,8 +506,7 @@ const ScanBook = () => {
                                 
                                 <div className="flex flex-col gap-3 mt-6">
                                     {/* Show appropriate action based on transaction type and status */}
-                                    {(selectedTransaction?.type === 'reservation' || 
-                                      (selectedTransaction?.type === 'borrow' && selectedTransaction.status === 'pending')) && (
+                                    {selectedTransaction?.status === 'pending'  && (
                                         <button
                                             onClick={() => handleScanAction('outgoing')}
                                             disabled={processingAction}
@@ -560,7 +528,7 @@ const ScanBook = () => {
                                         </button>
                                     )}
                                     
-                                    {selectedTransaction?.type === 'borrow' && selectedTransaction.status === 'active' && (
+                                    {selectedTransaction.status === 'picked' && (
                                         <button
                                             onClick={() => handleScanAction('incoming')}
                                             disabled={processingAction}

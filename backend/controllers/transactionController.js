@@ -242,50 +242,68 @@ const getBorrows = async (req, res) => {
  * - Atomically: create Borrowing, decrement stock, update transaction -> active
  */
 const scanOutgoing = async (req, res) => {
-  const { transaction_id, book_copy_id } = req.body; // book_copy_id optional (copy-level)
+  const { reservation_id, book_copy_id } = req.body; // reservation_id instead of transaction_id
   const staffId = req.user.id;
 
   try {
-    // Fetch transaction with related context
-    const transaction = await Transaction.findByPk(transaction_id, {
+    // Fetch reservation with related context
+    const reservation = await Reservation.findByPk(reservation_id, {
       include: [
-        { model: Borrowing, as: 'transaction_borrowing' }, // may be null if not yet created
-        { model: Book, as: 'transaction_book' },
-        { model: Reservation, as: 'transaction_reservation' },
-        { model: Branch, as: 'transaction_branch' },
-        { model: User, as: 'transaction_user' }
+        { 
+          model: Book, 
+          as: 'reservation_book',
+          attributes: ['id', 'title', 'author', 'stock']
+        },
+        { 
+          model: Branch, 
+          as: 'reservation_pickup_branch',
+          attributes: ['id', 'name']
+        },
+        { 
+          model: User, 
+          as: 'reservation_user',
+          attributes: ['id', 'full_name', 'email']
+        }
       ]
     });
 
-    if (!transaction) {
-      return res.status(404).json({ success: false, message: 'Transaction not found' });
+    if (!reservation) {
+      return res.status(404).json({ success: false, message: 'Reservation not found' });
     }
 
-    // Allowed only for borrow type and pending state
-    if (transaction.type !== 'borrow' && transaction.type !== 'reservation') {
-      return res.status(400).json({ success: false, message: 'Transaction type not valid for outgoing scan' });
-    }
-
-    if (transaction.status !== 'pending') {
-      // If already active/completed, treat as idempotent
-      if (transaction.status === 'active' || transaction.status === 'completed') {
-        return res.status(200).json({
-          success: true,
-          message: 'Transaction already processed',
-          data: transaction
+    // Validate reservation status
+    if (!reservation.is_ready) {
+      if (reservation.status === 'picked' || reservation.status === 'cancelled') {
+        return res.status(400).json({ 
+          success: false, 
+          message: `Reservation is already ${reservation.status}` 
         });
       }
-      return res.status(400).json({ success: false, message: `Cannot scan transaction in status ${transaction.status}` });
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Reservation is not ready for pickup' 
+      });
     }
 
-    const book = transaction.transaction_book;
+    // Check if reservation has expired
+    if (new Date() > new Date(reservation.reservation_expires)) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Reservation has expired' 
+      });
+    }
+
+    const book = reservation.reservation_book;
     if (!book) {
       return res.status(404).json({ success: false, message: 'Associated book record not found' });
     }
 
-    // Validate stock
+    // Validate stock availability
     if (book.stock <= 0) {
-      return res.status(400).json({ success: false, message: 'Book is out of stock' });
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Book is out of stock' 
+      });
     }
 
     // Calculate due date (14 days from now)
@@ -294,51 +312,88 @@ const scanOutgoing = async (req, res) => {
 
     // Execute atomic operations inside DB transaction
     const result = await sequelize.transaction(async (tx) => {
-      // Decrement stock
+      // Decrement book stock
       await Book.decrement('stock', {
         by: 1,
         where: { id: book.id },
         transaction: tx
       });
 
-      // Create Borrowing
-      const borrowing = await Borrowing.create({
-        transaction_id: transaction.id,
-        user_id: transaction.user_id,
-        book_copy_id: book_copy_id || null,
-        due_date: dueDate,
-        branch_out: transaction.branch_id,
-        borrowed_at: new Date()
-      }, { transaction: tx });
-
-      // Update Transaction -> mark scanned and active
-      await transaction.update({
+      // Create Transaction with type 'borrow'
+      const transaction = await Transaction.create({
+        user_id: reservation.user_id,
+        book_id: reservation.book_id,
+        branch_id: reservation.pickup_branch_id,
+        type: 'borrow',
+        status: 'active',
         qr_scanned: true,
         scanned_by: staffId,
+        completed_by: staffId,
+        completed_at: new Date(),
         scanned_at: new Date(),
-        status: 'active'
+        created_at: new Date(),
+        updated_at: new Date()
       }, { transaction: tx });
 
-      // Re-load transaction with the new borrowing
-      const refreshedTx = await Transaction.findByPk(transaction.id, {
+      // Create Borrowing record
+      const borrowing = await Borrowing.create({
+        transaction_id: transaction.id,
+        user_id: reservation.user_id,
+        book_id: reservation.book_id,
+        book_copy_id: book_copy_id || null,
+        due_date: dueDate,
+        branch_out: reservation.pickup_branch_id,
+        borrowed_date: new Date()
+      }, { transaction: tx });
+
+      // Update Reservation status to 'completed'
+      await reservation.update({
+        status: 'picked',
+        transaction_id: transaction.id, // Link to the new transaction
+        completed_at: new Date()
+      }, { transaction: tx });
+
+      // Load the complete transaction with relationships
+      const completeTransaction = await Transaction.findByPk(transaction.id, {
         include: [
-          { model: Borrowing, as: 'transaction_borrowing' },
-          { model: Book, as: 'transaction_book' },
-          { model: Reservation, as: 'transaction_reservation' },
-          { model: Branch, as: 'transaction_branch' },
-          { model: User, as: 'transaction_user' }
+          { 
+            model: Borrowing, 
+            as: 'transaction_borrowing',
+            attributes: ['id', 'due_date', 'borrowed_date', 'book_copy_id']
+          },
+          { 
+            model: Book, 
+            as: 'transaction_book',
+            attributes: ['id', 'title', 'author']
+          },
+          { 
+            model: Branch, 
+            as: 'transaction_branch',
+            attributes: ['id', 'name', 'town_city']
+          },
+          { 
+            model: User, 
+            as: 'transaction_user',
+            attributes: ['id', 'full_name', 'email']
+          }
         ],
         transaction: tx
       });
 
-      return { borrowing, refreshedTx };
+      return { 
+        transaction: completeTransaction, 
+        borrowing, 
+        reservation 
+      };
     });
 
     // Send notification (non-blocking for DB state)
     try {
-      await NotificationService.sendNotification('borrow_confirmation', transaction.user_id, {
-        book: transaction.transaction_book,
-        borrowing: result.borrowing
+      await NotificationService.sendNotification('borrow_confirmation', reservation.user_id, {
+        book: result.transaction.transaction_book,
+        borrowing: result.borrowing,
+        reservation: result.reservation,
+        due_date: result.borrowing.due_date
       });
     } catch (notifyErr) {
       console.error('Borrow notification error:', notifyErr);
@@ -347,17 +402,22 @@ const scanOutgoing = async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Book scanned out successfully',
+      message: 'Book scanned out successfully from reservation',
       data: {
-        transaction: result.refreshedTx,
-        borrowing: result.borrowing
+        transaction: result.transaction,
+        borrowing: result.borrowing,
+        reservation: {
+          id: result.reservation.id,
+          status: result.reservation.status,
+          completed_at: result.reservation.completed_at
+        }
       }
     });
   } catch (error) {
-    console.error('Scan outgoing error:', error);
+    console.error('Scan outgoing from reservation error:', error);
     return res.status(500).json({
       success: false,
-      message: 'Error scanning book out',
+      message: 'Error scanning book out from reservation',
       error: error.message
     });
   }

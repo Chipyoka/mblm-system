@@ -24,7 +24,7 @@ const Reservation = sequelize.define('Reservation', {
     allowNull: false
   },
   status: {
-    type: DataTypes.ENUM('pending', 'ready', 'cancelled', 'expired'),
+    type: DataTypes.ENUM('pending', 'picked', 'cancelled', 'expired'),
     defaultValue: 'pending'
   },
   is_ready: {
