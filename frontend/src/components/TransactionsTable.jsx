@@ -19,59 +19,117 @@ const TransactionsTable = () => {
     fetchTransactions();
   }, [viewType, currentPage, statusFilter]);
 
+  const getEndpoints = () => {
+    if (viewType === "all") {
+      return [
+        "transactions/branch-transactions",
+        "transactions/branch-borrows", 
+        "transactions/branch-reservations",
+        "transfers/branch-transfers"
+      ];
+    }
+    
+    switch (viewType) {
+      case "borrow":
+        return ["transactions/branch-borrows"];
+      case "reservation":
+        return ["transactions/branch-reservations"];
+      case "transfer":
+        return ["transfers/branch-transfers"];
+      case "transaction":
+        return ["transactions/branch-transactions"];
+      default:
+        return ["transactions/branch-transactions"];
+    }
+  };
+
+  const buildQueryParams = () => {
+    const params = new URLSearchParams({
+      page: currentPage.toString(),
+      limit: '10'
+    });
+
+    // Add status filter if not "all"
+    if (statusFilter !== "all") {
+      params.append('status', statusFilter);
+    }
+
+    return params;
+  };
+
+  const fetchFromEndpoint = async (endpoint) => {
+    const params = buildQueryParams();
+    
+    const response = await fetch(
+      `${import.meta.env.VITE_BACKEND_URL}/api/${endpoint}?${params}`, 
+      {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || result.message || `Failed to fetch from ${endpoint}`);
+    }
+
+    return result.data || [];
+  };
+
   const fetchTransactions = async () => {
     setLoading(true);
     try {
-      // Build query parameters
-      const params = new URLSearchParams({
-        page: currentPage.toString(),
-        limit: '10'
-      });
+      const endpoints = getEndpoints();
+      let allTransactions = [];
 
-      // Add type filter if not "all"
-      if (viewType !== "all") {
-        params.append('type', viewType);
-      }
+      if (viewType === "all") {
+        // Fetch from all endpoints concurrently
+        const promises = endpoints.map(endpoint => fetchFromEndpoint(endpoint));
+        const results = await Promise.allSettled(promises);
+        
+        // Combine all successful results
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            const endpointType = getTypeFromEndpoint(endpoints[index]);
+            const transformed = transformTransactions(result.value, endpointType);
+            allTransactions = [...allTransactions, ...transformed];
+          } else {
+            console.warn(`Failed to fetch from ${endpoints[index]}:`, result.reason);
+          }
+        });
 
-      // Add status filter if not "all"
-      if (statusFilter !== "all") {
-        params.append('status', statusFilter);
-      }
-
-      const response = await fetch(
-        `${import.meta.env.VITE_BACKEND_URL}/api/transactions/branch-transactions?${params}`, 
-        {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || result.message || 'Failed to fetch transactions');
-      }
-
-      if (!result.success) {
-        throw new Error(result.message || 'Failed to fetch transactions');
-      }
-
-      const transactionsData = result.data || [];
-      const transformedTransactions = transformTransactions(transactionsData);
-      
-      setTransactions(transformedTransactions);
-      setFilteredTransactions(transformedTransactions);
-      
-      // Use pagination from API response
-      if (result.pagination) {
-        setTotalPages(result.pagination.total || 1);
-        setTotalItems(result.pagination.totalTransactions || transactionsData.length);
+        // Sort by date descending (most recent first)
+        allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        // Apply pagination
+        const startIndex = (currentPage - 1) * 10;
+        const endIndex = startIndex + 10;
+        const paginatedTransactions = allTransactions.slice(startIndex, endIndex);
+        
+        setTransactions(paginatedTransactions);
+        setFilteredTransactions(paginatedTransactions);
+        setTotalPages(Math.ceil(allTransactions.length / 10));
+        setTotalItems(allTransactions.length);
       } else {
-        setTotalPages(1);
-        setTotalItems(transactionsData.length);
+        // Single endpoint fetch
+        const data = await fetchFromEndpoint(endpoints[0]);
+        const transformed = transformTransactions(data, viewType);
+        
+        setTransactions(transformed);
+        setFilteredTransactions(transformed);
+        
+        // For single endpoints, use API pagination if available, otherwise client-side
+        if (data.pagination) {
+          setTotalPages(data.pagination.total || 1);
+          setTotalItems(data.pagination.totalTransactions || transformed.length);
+        } else {
+          setTotalPages(1);
+          setTotalItems(transformed.length);
+        }
       }
 
     } catch (error) {
@@ -84,55 +142,130 @@ const TransactionsTable = () => {
     }
   };
 
-  const transformTransactions = (transactionsData) => {
-    return transactionsData.map((transaction, index) => {
-      // Default values
-      let type = "in";
-      let status = transaction.status || "pending";
-      let toBranch = transaction.transaction_branch?.name || "Unknown Branch";
-      let displayType = transaction.type;
+  const getTypeFromEndpoint = (endpoint) => {
+    if (endpoint.includes('branch-borrows')) return 'borrow';
+    if (endpoint.includes('branch-reservations')) return 'reservation';
+    if (endpoint.includes('branch-transfers')) return 'transfer';
+    return 'transaction';
+  };
 
-      // Determine transaction type and direction
-      if (transaction.type === "borrow") {
-        type = "out"; // Borrowing means book is going out
-      } 
-      else if (transaction.type === "reservation") {
-        type = "in"; // Reservation means book is coming in for pickup
+  const transformTransactions = (transactionsData, currentViewType) => {
+    return transactionsData.map((item, index) => {
+      // Handle different response structures based on endpoint
+      switch (currentViewType) {
+        case "reservation":
+          return transformReservation(item, index);
+        case "borrow":
+          return transformBorrow(item, index);
+        case "transfer":
+          return transformTransfer(item, index);
+        case "transaction":
+          return transformGeneralTransaction(item, index);
+        default:
+          return transformGeneralTransaction(item, index);
       }
-      else if (transaction.type === "transfer") {
-        if (transaction.transaction_transfer) {
-          type = transaction.transaction_transfer.to_branch_id === transaction.branch_id ? "in" : "out";
-        }
-      }
-      else if (transaction.type === "return") {
-        type = "in";
-      }
-
-      // Get book title
-      const bookTitle = transaction.transaction_book?.title || "Unknown Book";
-
-      // Get user name for display
-      const userName = transaction.transaction_user?.full_name || "Unknown User";
-
-      return {
-        id: transaction.id,
-        sn: ((currentPage - 1) * 10) + index + 1,
-        bookTitle: bookTitle,
-        userName: userName,
-        userEmail: transaction.transaction_user?.email,
-        type: type,
-        toBranch: toBranch,
-        date: transaction.created_at,
-        status: status,
-        transactionType: transaction.type,
-        displayType: displayType,
-        // Additional useful data for staff
-        dueDate: transaction.transaction_borrowing?.due_date,
-        reservationExpires: transaction.transaction_reservation?.reservation_expires,
-        isReady: transaction.transaction_reservation?.is_ready,
-        qrScanned: transaction.qr_scanned
-      };
     });
+  };
+
+  const transformReservation = (reservation, index) => {
+    return {
+      id: `reservation-${reservation.id}`,
+      sn: ((currentPage - 1) * 10) + index + 1,
+      bookTitle: reservation.reservation_book?.title || "Unknown Book",
+      userName: reservation.reservation_user?.full_name || "Unknown User",
+      userEmail: reservation.reservation_user?.email,
+      type: "in", // Reservations are always incoming for pickup
+      toBranch: reservation.reservation_pickup_branch?.name || "Unknown Branch",
+      date: reservation.created_at,
+      status: reservation.status,
+      transactionType: "reservation",
+      displayType: "reservation",
+      reservationExpires: reservation.reservation_expires,
+      isReady: reservation.is_ready
+    };
+  };
+
+  const transformBorrow = (borrow, index) => {
+    // Handle both possible field structures for borrows
+    const bookTitle = borrow.borrow_book?.title || borrow.transaction_book?.title || "Unknown Book";
+    const userName = borrow.borrow_user?.full_name || borrow.transaction_user?.full_name || "Unknown User";
+    const userEmail = borrow.borrow_user?.email || borrow.transaction_user?.email;
+    const branchName = borrow.borrow_branch?.name || borrow.transaction_branch?.name || "Unknown Branch";
+
+    return {
+      id: `borrow-${borrow.id}`,
+      sn: ((currentPage - 1) * 10) + index + 1,
+      bookTitle: bookTitle,
+      userName: userName,
+      userEmail: userEmail,
+      type: "out", // Borrows are always outgoing
+      toBranch: branchName,
+      date: borrow.created_at,
+      status: borrow.status,
+      transactionType: "borrow",
+      displayType: "borrow",
+      dueDate: borrow.due_date
+    };
+  };
+
+  const transformTransfer = (transfer, index) => {
+    const isIncoming = transfer.to_branch_id === user?.branch_id;
+    
+    return {
+      id: `transfer-${transfer.id}`,
+      sn: ((currentPage - 1) * 10) + index + 1,
+      bookTitle: transfer.transfer_book?.title || "Unknown Book",
+      userName: transfer.transfer_user?.full_name || "Unknown User",
+      userEmail: transfer.transfer_user?.email,
+      type: isIncoming ? "in" : "out",
+      toBranch: transfer.to_branch?.name || "Unknown Branch",
+      date: transfer.created_at,
+      status: transfer.status,
+      transactionType: "transfer",
+      displayType: "transfer"
+    };
+  };
+
+  const transformGeneralTransaction = (transaction, index) => {
+    // Default values for general transactions endpoint
+    let type = "in";
+    let status = transaction.status || "pending";
+    let toBranch = transaction.transaction_branch?.name || "Unknown Branch";
+    let displayType = transaction.type;
+
+    // Determine transaction type and direction
+    if (transaction.type === "borrow") {
+      type = "out";
+    } 
+    else if (transaction.type === "reservation") {
+      type = "in";
+    }
+    else if (transaction.type === "transfer") {
+      if (transaction.transaction_transfer) {
+        type = transaction.transaction_transfer.to_branch_id === transaction.branch_id ? "in" : "out";
+      }
+    }
+    else if (transaction.type === "return") {
+      type = "in";
+    }
+
+    return {
+      id: `transaction-${transaction.id}`,
+      sn: ((currentPage - 1) * 10) + index + 1,
+      bookTitle: transaction.transaction_book?.title || "Unknown Book",
+      userName: transaction.transaction_user?.full_name || "Unknown User",
+      userEmail: transaction.transaction_user?.email,
+      type: type,
+      toBranch: toBranch,
+      date: transaction.created_at,
+      status: status,
+      transactionType: transaction.type || "transaction",
+      displayType: displayType,
+      dueDate: transaction.transaction_borrowing?.due_date,
+      reservationExpires: transaction.transaction_reservation?.reservation_expires,
+      isReady: transaction.transaction_reservation?.is_ready,
+      qrScanned: transaction.qr_scanned
+    };
   };
 
   const handleViewTypeChange = (newViewType) => {
@@ -222,10 +355,10 @@ const TransactionsTable = () => {
   const getViewTypeDisplayName = (type) => {
     const viewTypes = {
       all: "All Transactions",
+      transaction: "Transactions",
       transfer: "Transfers",
       borrow: "Borrows",
       reservation: "Reservations",
-      return: "Returns"
     };
     return viewTypes[type] || type;
   };
@@ -288,10 +421,10 @@ const TransactionsTable = () => {
                   className="w-full bg-white border border-gray-300 rounded-sm py-2 px-3 text-sm focus:outline-none focus:border-blue-400 transition-colors duration-200"
                 >
                   <option value="all">All Types</option>
+                  <option value="transaction">Transactions</option>
                   <option value="borrow">Borrows</option>
                   <option value="reservation">Reservations</option>
                   <option value="transfer">Transfers</option>
-                  <option value="return">Returns</option>
                 </select>
               </div>
 

@@ -67,6 +67,51 @@ const reserveBook = async (req, res) => {
 };
 
 /**
+ * Get reservation for display
+ */
+const getReservations = async (req, res) => {
+  try {
+    const { user } = req;
+
+    let where = {};
+
+    // Access rules
+    if (user.is_admin) {
+      // Full dataset – no restrictions
+      where = {};
+    } else if (user.role === "staff") {
+      // Staff get branch-specific reservations
+      where = { branch_id: user.branch_id };
+    } else {
+      // Normal users only see their own reservations
+      where = { user_id: user.id };
+    }
+
+    const reservations = await Reservation.findAll({
+      where,
+      include: [
+        { model: User, as: "reservation_user", attributes: ["id", "full_name", "email"] },
+        { model: Book, as: "reservation_book", attributes: ["id", "title", "author"] },
+        { model: Branch, as: "reservation_pickup_branch", attributes: ["id", "name"] },
+      ],
+      order: [["created_at", "DESC"]],
+    });
+
+    return res.status(200).json({
+      message: "Reservations retrieved successfully",
+      data: reservations,
+    });
+  } catch (error) {
+    console.error("Error fetching reservations:", error);
+    return res.status(500).json({
+      message: "Failed to retrieve reservations",
+      error: error.message,
+    });
+  }
+};
+
+
+/**
  * Create a borrow Transaction in pending state
  * Optionally link to a Reservation if one exists
  */
@@ -115,6 +160,78 @@ const borrowBook = async (req, res) => {
       success: false,
       message: 'Error creating borrow transaction',
       error: error.message
+    });
+  }
+};
+
+/**
+ * Get borrow records so frontend can display them
+ * since state machine got updated
+ */
+
+const getBorrows = async (req, res) => {
+  try {
+    const { id: requesterId, branch_id: requesterBranch, is_admin, role } = req.user;
+
+    let whereClause = { type: 'borrow' };
+
+    // Access control logic
+    if (!is_admin) {
+      if (role === 'staff') {
+        whereClause.branch_id = requesterBranch;
+      } else {
+        whereClause.user_id = requesterId;
+      }
+    }
+
+    const records = await Transaction.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: Borrowing,
+          as: 'transaction_borrowing',
+        },
+        {
+          model: Book,
+          as: 'transaction_book',
+          include: [
+            {
+              model: Branch,
+              as: 'book_branch'
+            }
+          ]
+        },
+        {
+          model: Branch,
+          as: 'transaction_branch'
+        },
+        {
+          model: User,
+          as: 'transaction_user'
+        },
+        {
+          model: User,
+          as: 'transaction_scanner'
+        },
+        {
+          model: User,
+          as: 'transaction_creator'
+        }
+      ],
+      order: [['created_at', 'DESC']]
+    });
+
+    return res.json({
+      status: 'success',
+      count: records.length,
+      data: records
+    });
+
+  } catch (error) {
+    console.error('getBorrows error:', error);
+    return res.status(500).json({
+      status: 'error',
+      message: 'Failed to retrieve borrow records'
     });
   }
 };
@@ -436,7 +553,9 @@ const getBranchTransactions = async (req, res) => {
 
 module.exports = {
   reserveBook,
+  getReservations,
   borrowBook,
+  getBorrows,
   scanOutgoing,
   scanIncoming,
   getUserTransactions,

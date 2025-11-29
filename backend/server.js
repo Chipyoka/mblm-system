@@ -27,7 +27,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/transactions', transactionRoutes);
-app.use('/api/tranfers', transactionRoutes);
+app.use('/api/transfers', transferRoutes);
 app.use('/api/analytics', analyticsRoutes); 
 app.use('/api/admin', adminRoutes); 
 

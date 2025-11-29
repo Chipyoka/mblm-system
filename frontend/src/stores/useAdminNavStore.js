@@ -1,13 +1,20 @@
-
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-const useAdminNav = create((set) => ({
-    activeItem: "home",       // current active nav item
-    setActiveItem: (item) => set({ activeItem: item }),
+const useAdminNav = create(
+    persist(
+        (set) => ({
+            activeItem: "home",
+            setActiveItem: (item) => set({ activeItem: item }),
 
-    // Optional: if you want to track panel open/close globally
-    isPanelOpen: true,
-    togglePanel: () => set((state) => ({ isPanelOpen: !state.isPanelOpen })),
-}));
+            isPanelOpen: true,
+            togglePanel: () =>
+                set((state) => ({ isPanelOpen: !state.isPanelOpen })),
+        }),
+        {
+            name: "admin-nav-store", // key in localStorage
+        }
+    )
+);
 
 export default useAdminNav;

@@ -83,6 +83,16 @@ Reservation.belongsTo(Branch, {
   as: 'reservation_pickup_branch'  // Changed from 'pickup_branch'
 });
 
+Reservation.belongsTo(User, {
+  foreignKey: 'user_id',
+  as: 'reservation_user'
+});
+
+Reservation.belongsTo(Book, {
+  foreignKey: 'book_id',
+  as: 'reservation_book'
+});
+
 // Borrowing associations
 Borrowing.belongsTo(Transaction, {
   foreignKey: 'transaction_id',

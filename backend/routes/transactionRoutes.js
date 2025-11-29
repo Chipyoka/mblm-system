@@ -1,7 +1,9 @@
 const express = require('express');
 const {
   reserveBook,
+  getReservations,
   borrowBook,
+  getBorrows,
   scanOutgoing,
   scanIncoming,
   getUserTransactions,
@@ -19,6 +21,8 @@ router.post('/borrow', borrowBook);
 router.post('/scan-outgoing', authorize('staff'), scanOutgoing);
 router.post('/scan-incoming', authorize('staff'), scanIncoming);
 router.get('/my-transactions', getUserTransactions);
+router.get('/branch-borrows', getBorrows);
+router.get('/branch-reservations', getReservations);
 router.get('/branch-transactions', authorize('staff'), getBranchTransactions);
 
 module.exports = router;
