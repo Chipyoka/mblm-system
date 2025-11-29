@@ -139,43 +139,6 @@ const ScanBook = () => {
         };
     }, [step, scanStatus]);
 
-    // Create borrow transaction (Endpoint 1)
-    const createBorrowTransaction = async (bookId) => {
-        try {
-            const response = await fetch(
-                `${import.meta.env.VITE_BACKEND_URL}/api/transactions/borrow`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        book_id: bookId,
-                        // user_id should be automatically determined from the authenticated user
-                        // or you might need to pass it if different
-                    })
-                }
-            );
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || result.message || 'Failed to create borrow transaction');
-            }
-
-            if (!result.success) {
-                throw new Error(result.message || 'Failed to create borrow transaction');
-            }
-
-            return result.data; // Return the created transaction
-
-        } catch (error) {
-            console.error('Error creating borrow transaction:', error);
-            throw error;
-        }
-    };
-
     // Process scan outgoing (Endpoint 2)
     const processScanOutgoing = async (transactionId) => {
         try {
@@ -259,14 +222,8 @@ const ScanBook = () => {
 
             if (actionType === 'outgoing') {
                 // For reservations: Convert to borrow and scan outgoing
-                    // First create borrow transaction
-                    const borrowTransaction = await createBorrowTransaction(scannedBookId);
-                    
-                    // Then process scan outgoing
-                    result = await processScanOutgoing(selectedTransaction.id);
-                    toast.success('Book scanned out successfully! Confirmation email sent to user.');
-             
-   
+                result = await processScanOutgoing(selectedTransaction.id);
+                toast.success('Book scanned out successfully! Confirmation email sent to user.');
             } 
             else if (actionType === 'incoming') {
                 // For returns
