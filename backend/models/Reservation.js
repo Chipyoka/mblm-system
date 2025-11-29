@@ -7,7 +7,15 @@ const Reservation = sequelize.define('Reservation', {
     primaryKey: true,
     autoIncrement: true
   },
-  transaction_id: {
+  user_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+  book_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+  pickup_branch_id: {
     type: DataTypes.INTEGER,
     allowNull: false
   },
@@ -15,16 +23,20 @@ const Reservation = sequelize.define('Reservation', {
     type: DataTypes.DATE,
     allowNull: false
   },
-  pickup_branch_id: {
-    type: DataTypes.INTEGER,
-    allowNull: false
+  status: {
+    type: DataTypes.ENUM('pending', 'ready', 'cancelled', 'expired'),
+    defaultValue: 'pending'
   },
   is_ready: {
     type: DataTypes.BOOLEAN,
-    defaultValue: false
+    defaultValue: true
   },
   ready_at: {
     type: DataTypes.DATE,
+    allowNull: true
+  },
+  notes: {
+    type: DataTypes.TEXT,
     allowNull: true
   }
 }, {
@@ -34,5 +46,10 @@ const Reservation = sequelize.define('Reservation', {
   updatedAt: 'updated_at'
 });
 
+// Associations should be defined in models/index.js:
+// Reservation.belongsTo(User, { as: 'reservation_user', foreignKey: 'user_id' });
+// Reservation.belongsTo(Book, { as: 'reservation_book', foreignKey: 'book_id' });
+// Reservation.belongsTo(Branch, { as: 'reservation_pickup_branch', foreignKey: 'pickup_branch_id' });
+// Reservation.hasOne(Transaction, { as: 'reservation_transaction', foreignKey: 'reservation_id' });
 
 module.exports = Reservation;

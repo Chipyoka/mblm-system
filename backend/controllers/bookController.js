@@ -47,9 +47,9 @@ const getBooks = async (req, res) => {
     let whereCondition = {};
     
     // Staff users only see books from their branch
-    if (!req.user.is_admin) {
-      whereCondition.branch_id = req.user.branch_id;
-    }
+    // if (!req.user.is_admin) {
+    //   whereCondition.branch_id = req.user.branch_id;
+    // }
 
     // Search functionality
     if (search) {

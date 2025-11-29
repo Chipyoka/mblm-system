@@ -6,6 +6,7 @@ const { connectDB, sequelize } = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const bookRoutes = require('./routes/bookRoutes');
 const transactionRoutes = require('./routes/transactionRoutes');
+const transferRoutes = require('./routes/transferRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
@@ -26,6 +27,7 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/books', bookRoutes);
 app.use('/api/transactions', transactionRoutes);
+app.use('/api/tranfers', transactionRoutes);
 app.use('/api/analytics', analyticsRoutes); 
 app.use('/api/admin', adminRoutes); 
 

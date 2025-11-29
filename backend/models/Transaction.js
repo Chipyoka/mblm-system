@@ -7,6 +7,10 @@ const Transaction = sequelize.define('Transaction', {
     primaryKey: true,
     autoIncrement: true
   },
+  reservation_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
   user_id: {
     type: DataTypes.INTEGER,
     allowNull: false
@@ -20,7 +24,7 @@ const Transaction = sequelize.define('Transaction', {
     allowNull: false
   },
   type: {
-    type: DataTypes.ENUM('reservation', 'borrow', 'return', 'transfer'),
+    type: DataTypes.ENUM('borrow', 'return', 'transfer'),
     allowNull: false
   },
   status: {
@@ -31,16 +35,20 @@ const Transaction = sequelize.define('Transaction', {
     type: DataTypes.BOOLEAN,
     defaultValue: false
   },
-  scanned_by: {
+  created_by: {
     type: DataTypes.INTEGER,
     allowNull: true
   },
-  scanned_at: {
+  completed_by: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+  completed_at: {
     type: DataTypes.DATE,
     allowNull: true
   },
-  created_by: {
-    type: DataTypes.INTEGER,
+  notes: {
+    type: DataTypes.TEXT,
     allowNull: true
   }
 }, {
@@ -50,7 +58,8 @@ const Transaction = sequelize.define('Transaction', {
   updatedAt: 'updated_at'
 });
 
-// Associations
-
+// Associations placeholder: link with other models in models/index.js
+// e.g., Transaction.belongsTo(User, { as: 'transaction_user', foreignKey: 'user_id' });
+// Transaction.hasOne(Borrowing, { as: 'transaction_borrowing', foreignKey: 'transaction_id' });
 
 module.exports = Transaction;

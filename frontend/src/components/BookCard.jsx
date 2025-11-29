@@ -22,7 +22,7 @@ const BookCard = ({ book, isReserved = false, isBorrowed = false, onUnreserve, i
         },
         body: JSON.stringify({
           book_id: book.id,
-          pickup_branch_id: user.branch_id
+          pickup_branch_id: book.book_branch.id
         })
       });
 

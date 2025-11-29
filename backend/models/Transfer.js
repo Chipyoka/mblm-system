@@ -11,6 +11,14 @@ const Transfer = sequelize.define('Transfer', {
     type: DataTypes.INTEGER,
     allowNull: false
   },
+  reservation_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+  user_id: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
   from_branch_id: {
     type: DataTypes.INTEGER,
     allowNull: false
@@ -20,14 +28,10 @@ const Transfer = sequelize.define('Transfer', {
     allowNull: false
   },
   transfer_status: {
-    type: DataTypes.ENUM('pending', 'in_transit', 'completed', 'cancelled'),
+    type: DataTypes.ENUM('pending', 'active', 'completed', 'cancelled'),
     defaultValue: 'pending'
   },
   outgoing_scanned: {
-    type: DataTypes.BOOLEAN,
-    defaultValue: false
-  },
-  incoming_scanned: {
     type: DataTypes.BOOLEAN,
     defaultValue: false
   },
@@ -35,8 +39,8 @@ const Transfer = sequelize.define('Transfer', {
     type: DataTypes.DATE,
     allowNull: true
   },
-  incoming_scanned_at: {
-    type: DataTypes.DATE,
+  notes: {
+    type: DataTypes.TEXT,
     allowNull: true
   }
 }, {
@@ -45,7 +49,5 @@ const Transfer = sequelize.define('Transfer', {
   createdAt: 'created_at',
   updatedAt: 'updated_at'
 });
-
-
 
 module.exports = Transfer;
