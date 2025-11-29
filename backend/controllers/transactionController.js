@@ -134,13 +134,22 @@ const scanOutgoing = async (req, res) => {
     const { transaction_id } = req.body;
     
     const transaction = await Transaction.findByPk(transaction_id, {
-      include: [Borrowing, Book]
+      include: [
+        { 
+          model: Borrowing, 
+          as: 'transaction_borrowing'  // ADDED: Alias for Borrowing
+        },
+        { 
+          model: Book, 
+          as: 'transaction_book'  // ADDED: Alias for Book (good practice)
+        }
+      ]
     });
 
     if (!transaction || transaction.type !== 'borrow') {
       return res.status(404).json({
         success: false,
-        message: 'Borrow transaction not found'
+        message: 'Record not found'
       });
     }
 
@@ -154,6 +163,7 @@ const scanOutgoing = async (req, res) => {
     // Update transaction as scanned
     await transaction.update({
       qr_scanned: true,
+      type: 'borrow',
       scanned_by: req.user.id,
       scanned_at: new Date(),
       status: 'active'
@@ -163,10 +173,11 @@ const scanOutgoing = async (req, res) => {
     await Book.decrement('stock', { where: { id: transaction.book_id } });
 
     // Send borrowing confirmation
+    // Send borrowing confirmation - FIXED: Use correct alias
     const user = await User.findByPk(transaction.user_id);
     await NotificationService.sendNotification('borrow_confirmation', transaction.user_id, {
-      book: transaction.Book,
-      borrowing: transaction.Borrowing
+      book: transaction.transaction_book,  // FIXED: Use transaction_book
+      borrowing: transaction.transaction_borrowing  // FIXED: Use transaction_borrowing
     });
 
     res.json({
@@ -189,8 +200,17 @@ const scanIncoming = async (req, res) => {
   try {
     const { transaction_id } = req.body;
     
-    const transaction = await Transaction.findByPk(transaction_id, {
-      include: [Borrowing, Book]
+       const transaction = await Transaction.findByPk(transaction_id, {
+      include: [
+        { 
+          model: Borrowing, 
+          as: 'transaction_borrowing'  // ADDED: Alias
+        },
+        { 
+          model: Book, 
+          as: 'transaction_book'  // ADDED: Alias
+        }
+      ]
     });
 
     if (!transaction || transaction.type !== 'borrow' || !transaction.qr_scanned) {
@@ -214,8 +234,8 @@ const scanIncoming = async (req, res) => {
     await Book.increment('stock', { where: { id: transaction.book_id } });
 
     // Send return confirmation
-    await NotificationService.sendNotification('return_confirmation', transaction.user_id, {
-      book: transaction.Book
+      await NotificationService.sendNotification('return_confirmation', transaction.user_id, {
+      book: transaction.transaction_book  // FIXED: Use transaction_book
     });
 
     res.json({
