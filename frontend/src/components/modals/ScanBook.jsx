@@ -186,7 +186,7 @@ const ScanBook = () => {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        transaction_id: transactionId
+                        reservation_id: transactionId
                     })
                 }
             );
@@ -301,10 +301,10 @@ const ScanBook = () => {
     };
 
     const canScanTransaction = (transaction) => {
-        if (transaction.is_ready) {
+        if (transaction.is_ready && transaction.status === 'pending') {
             return true; // Can scan only if reservation is ready
-        } else if (transaction.type === 'borrow') {
-            return transaction.status === 'pending' || transaction.status === 'active';
+        } else if (transaction.status === 'retuned') {
+            return false;
         }
         return false;
     };
@@ -365,7 +365,7 @@ const ScanBook = () => {
                             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                                 <div className="flex-1">
                                     <div className="flex items-center gap-4 mb-2">
-                                        <span className={`px-2 py-1 rounded-sm text-xs font-medium ${getStatusColor(getTransactionStatus(transaction))}`}>
+                                        <span className={`px-2 py-1 rounded-sm text-xs font-medium capitalize ${getStatusColor(getTransactionStatus(transaction))}`}>
                                             {getTransactionStatus(transaction)}
                                         </span>
                                     </div>
