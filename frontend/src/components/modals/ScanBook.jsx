@@ -303,6 +303,8 @@ const ScanBook = () => {
     const canScanTransaction = (transaction) => {
         if (transaction.is_ready && transaction.status === 'pending') {
             return true; // Can scan only if reservation is ready
+        } else if (transaction.status === 'picked') {
+            return true;
         } else if (transaction.status === 'retuned') {
             return false;
         }
