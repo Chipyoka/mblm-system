@@ -35,6 +35,7 @@ const ShowBorrows = () => {
       }
 
       const transactions = result.data || [];
+      console.log ("My transactions: ", transactions);
       processTransactions(transactions);
 
     } catch (error) {
@@ -45,32 +46,166 @@ const ShowBorrows = () => {
     }
   };
 
-  const processTransactions = (transactions) => {
-    const reserved = [];
-    const borrowed = [];
+const processTransactions = (data) => {
+  // Extract arrays from the response
+  const allTransactions = data.transactions || [];
+  const standaloneReservations = data.reservations || [];
+  const standaloneBorrowings = data.borrowings || [];
+  
+  console.log("Raw data received:", data);
+  
+  const reserved = [];
+  const borrowed = [];
 
-    transactions.forEach(transaction => {
-      // Create simple book object that matches BookCard expectations
+  // Process transactions that have reservations or borrowings
+  allTransactions.forEach(transaction => {
+    // Create base book data
+    const bookData = {
+      id: transaction.book_id,
+      title: transaction.transaction_book?.title || 'Unknown Title',
+      author: transaction.transaction_book?.author || 'Unknown Author',
+      publication_year: transaction.transaction_book?.publication_year,
+      book_branch: transaction.transaction_branch?.name || 'Unknown Branch',
+      transaction_id: transaction.id,
+      transaction_status: transaction.status,
+      transaction_type: transaction.type,
+      // Store the complete nested objects
+      borrowing_data: transaction.transaction_borrowing,
+      reservation_data: transaction.transaction_reservation,
+      // Original transaction data
+      original_transaction: transaction,
+      // Add record_type for easier identification
+      record_type: transaction.record_type || 'transaction'
+    };
+
+    // Check if this is a reservation (has transaction_reservation object OR is_reservation flag)
+    if (transaction.transaction_reservation || transaction.is_reservation) {
+      // Show active reservations (pending, active, ready)
+      const reservationStatus = transaction.transaction_reservation?.status;
+      if (reservationStatus === 'pending' || 
+          reservationStatus === 'active' || 
+          reservationStatus === 'ready') {
+        reserved.push(bookData);
+      }
+    }
+    
+    // Check if this is a borrowing (has transaction_borrowing object OR is_borrowing flag)
+    if (transaction.transaction_borrowing || transaction.is_borrowing) {
+      // Include ALL borrowing transactions
+      borrowed.push(bookData);
+    }
+  });
+
+  // Process standalone reservations
+  standaloneReservations.forEach(reservation => {
+    // Check if this reservation already exists in our processed list
+    const alreadyProcessed = reserved.some(r => 
+      r.reservation_data?.id === reservation.id || 
+      r.transaction_id === reservation.transaction_id
+    );
+
+    if (!alreadyProcessed) {
       const bookData = {
-        id: transaction.book_id,
-        title: transaction.transaction_book?.title,
-        author: transaction.transaction_book?.author,
-        publication_year: transaction.transaction_book?.publication_year,
-        book_branch: transaction.transaction_branch?.name,
-        status: "available" // Default status for BookCard
+        id: reservation.book_id,
+        title: reservation.book?.title || 'Unknown Title',
+        author: reservation.book?.author || 'Unknown Author',
+        publication_year: reservation.book?.publication_year,
+        book_branch: reservation.branch?.name || reservation.transaction?.transaction_branch?.name || 'Unknown Branch',
+        transaction_id: reservation.transaction_id,
+        reservation_data: {
+          ...reservation,
+          status: reservation.status // Use the reservation status directly
+        },
+        record_type: 'standalone_reservation',
+        // Add reservation-specific fields
+        reservation_status: reservation.status,
+        reservation_expires: reservation.reservation_expires,
+        is_ready: reservation.is_ready
       };
 
-      // Categorize based on transaction type and status
-      if (transaction.type === 'reservation' && transaction.status !== 'cancelled') {
+      // Show active reservations only
+      if (reservation.status === 'pending' || 
+          reservation.status === 'active' || 
+          reservation.status === 'ready') {
         reserved.push(bookData);
-      } else if (transaction.type === 'borrow' && transaction.status === 'active') {
-        borrowed.push(bookData);
       }
-    });
+    }
+  });
 
-    setReservedBooks(reserved);
-    setBorrowedBooks(borrowed);
-  };
+  // Process standalone borrowings
+  standaloneBorrowings.forEach(borrowing => {
+    // Check if this borrowing already exists in our processed list
+    const alreadyProcessed = borrowed.some(b => 
+      b.borrowing_data?.id === borrowing.id || 
+      b.transaction_id === borrowing.transaction_id
+    );
+
+    if (!alreadyProcessed) {
+      const bookData = {
+        id: borrowing.transaction?.transaction_book?.id || borrowing.book_id,
+        title: borrowing.transaction?.transaction_book?.title || borrowing.book?.title || 'Unknown Title',
+        author: borrowing.transaction?.transaction_book?.author || borrowing.book?.author || 'Unknown Author',
+        publication_year: borrowing.transaction?.transaction_book?.publication_year || borrowing.book?.publication_year,
+        book_branch: borrowing.transaction?.transaction_branch?.name || borrowing.branch?.name || 'Unknown Branch',
+        transaction_id: borrowing.transaction_id,
+        borrowing_data: borrowing,
+        transaction_status: borrowing.transaction?.status || (borrowing.returned_date ? 'returned' : 'active'),
+        record_type: 'standalone_borrowing',
+        // Add borrowing-specific fields
+        due_date: borrowing.due_date,
+        returned_date: borrowing.returned_date,
+        borrowed_date: borrowing.borrowed_date,
+        late_fee: borrowing.late_fee
+      };
+
+      // Include ALL borrowing transactions
+      borrowed.push(bookData);
+    }
+  });
+
+  // Sort borrowed books to show active/overdue first
+  const sortedBorrowed = [...borrowed].sort((a, b) => {
+    // First, sort by status: active > returned > completed > others
+    const statusOrder = { 'active': 1, 'returned': 2, 'completed': 3 };
+    const statusA = statusOrder[a.transaction_status] || 4;
+    const statusB = statusOrder[b.transaction_status] || 4;
+    
+    if (statusA !== statusB) return statusA - statusB;
+    
+    // Then by due date (closest due date first for active borrows)
+    if (a.transaction_status === 'active' && b.transaction_status === 'active') {
+      const dueA = new Date(a.borrowing_data?.due_date || a.due_date || 0);
+      const dueB = new Date(b.borrowing_data?.due_date || b.due_date || 0);
+      return dueA - dueB;
+    }
+    
+    // Finally by creation date (newest first)
+    const dateA = a.original_transaction?.created_at || a.borrowing_data?.created_at || 0;
+    const dateB = b.original_transaction?.created_at || b.borrowing_data?.created_at || 0;
+    return new Date(dateB) - new Date(dateA);
+  });
+
+  // Sort reservations: pending/active first, then by reservation expiry
+  const sortedReserved = [...reserved].sort((a, b) => {
+    // Sort by reservation status priority
+    const statusOrder = { 'pending': 1, 'ready': 2, 'active': 3 };
+    const statusA = statusOrder[a.reservation_data?.status || a.reservation_status] || 4;
+    const statusB = statusOrder[b.reservation_data?.status || b.reservation_status] || 4;
+    
+    if (statusA !== statusB) return statusA - statusB;
+    
+    // Then by reservation expiry date (closest expiry first)
+    const expiryA = new Date(a.reservation_data?.reservation_expires || a.reservation_expires || 0);
+    const expiryB = new Date(b.reservation_data?.reservation_expires || b.reservation_expires || 0);
+    return expiryA - expiryB;
+  });
+
+  console.log("Sorted Reserved books:", sortedReserved);
+  console.log("Sorted Borrowed books:", sortedBorrowed);
+  
+  setReservedBooks(sortedReserved);
+  setBorrowedBooks(sortedBorrowed);
+};
 
   const handleUnreserve = async (bookId) => {
     try {

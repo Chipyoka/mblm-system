@@ -651,26 +651,106 @@ const getUserTransactions = async (req, res) => {
     const transactions = await Transaction.findAll({
       where: { user_id },
       include: [
-        { model: Book, as: 'transaction_book', attributes: ['id', 'title', 'author'] },
+        { model: Book, as: 'transaction_book', attributes: ['id', 'title', 'author', 'publication_year'] },
         { model: Branch, as: 'transaction_branch', attributes: ['id', 'name'] },
         { model: Reservation, as: 'transaction_reservation' },
         { model: Borrowing, as: 'transaction_borrowing' },
-        { model: Transfer, as: 'transaction_transfer' }
+        { model: Transfer, as: 'transaction_transfer' },
+        // Optional: include user associations if needed
+        { model: User, as: 'transaction_user', attributes: ['id', 'full_name', 'email'] },
+        { model: User, as: 'transaction_creator', attributes: ['id', 'full_name'] },
+        { model: User, as: 'transaction_scanner', attributes: ['id', 'full_name'] }
       ],
       order: [['created_at', 'DESC']]
     });
 
-    return res.json({ success: true, data: transactions });
+    // Get standalone reservations with correct aliases
+    const standaloneReservations = await Reservation.findAll({
+      where: { user_id },
+      include: [
+        { model: Book, as: 'reservation_book', attributes: ['id', 'title', 'author', 'publication_year'] },
+        { model: Branch, as: 'reservation_pickup_branch', attributes: ['id', 'name'] },
+        { model: User, as: 'reservation_user', attributes: ['id', 'full_name', 'email'] },
+        { 
+          model: Transaction, 
+          as: 'reservation_transaction',
+          include: [
+            { model: Branch, as: 'transaction_branch', attributes: ['id', 'name'] }
+          ]
+        }
+      ],
+      order: [['created_at', 'DESC']]
+    });
+
+    // Get standalone borrowings with correct aliases
+    const standaloneBorrowings = await Borrowing.findAll({
+      where: { user_id },
+      include: [
+        // Note: Borrowing model doesn't have direct associations with Book or Branch
+        // You might need to add these associations or get them through Transaction
+        { 
+          model: Transaction, 
+          as: 'borrowing_transaction',
+          include: [
+            { model: Book, as: 'transaction_book', attributes: ['id', 'title', 'author', 'publication_year'] },
+            { model: Branch, as: 'transaction_branch', attributes: ['id', 'name'] }
+          ]
+        }
+      ],
+      order: [['created_at', 'DESC']]
+    });
+
+    // Transform the data
+    const result = {
+      transactions: transactions.map(t => ({
+        ...t.toJSON(),
+        // Add helper flags for frontend
+        is_reservation: !!t.transaction_reservation,
+        is_borrowing: !!t.transaction_borrowing,
+        is_transfer: !!t.transaction_transfer,
+        // Derive record_type for easier filtering
+        record_type: t.transaction_reservation ? 'reservation' : 
+                    t.transaction_borrowing ? 'borrowing' : 
+                    t.transaction_transfer ? 'transfer' : 'transaction'
+      })),
+      
+      reservations: standaloneReservations.map(r => ({
+        ...r.toJSON(),
+        record_type: 'reservation',
+        // Add book and branch info for consistency
+        book: r.reservation_book,
+        branch: r.reservation_pickup_branch,
+        transaction: r.reservation_transaction
+      })),
+      
+      borrowings: standaloneBorrowings.map(b => ({
+        ...b.toJSON(),
+        record_type: 'borrowing',
+        // Extract book and branch info from transaction
+        book: b.borrowing_transaction?.transaction_book,
+        branch: b.borrowing_transaction?.transaction_branch,
+        transaction: b.borrowing_transaction
+      }))
+    };
+
+    return res.json({ 
+      success: true, 
+      data: result,
+      summary: {
+        transactions: result.transactions.length,
+        reservations: result.reservations.length,
+        borrowings: result.borrowings.length
+      }
+    });
   } catch (error) {
-    console.error('Get transactions error:', error);
+    console.error('Get user transactions error:', error);
     return res.status(500).json({
       success: false,
-      message: 'Error fetching transactions',
+      message: 'Error fetching user transactions',
       error: error.message
     });
   }
 };
-
 /**
  * Get branch transactions (staff)
  */

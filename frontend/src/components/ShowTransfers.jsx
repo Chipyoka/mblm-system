@@ -13,7 +13,7 @@ const ShowTransfers = () => {
                     <h4 className="text-lg font-bold mb-2">Branch Transfers</h4>
                 </div> 
             </div>
-            <CheckTransfer/>
+            {/* <CheckTransfer/> */}
 
             {/* Past top 10 transfer records */}
             <div className="mt-12">
