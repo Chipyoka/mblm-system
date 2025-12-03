@@ -7,7 +7,8 @@ const {
   scanOutgoing,
   scanIncoming,
   getUserTransactions,
-  getBranchTransactions 
+  getBranchTransactions ,
+  triggerDueReminders
 } = require('../controllers/transactionController');
 const { protect, authorize } = require('../middleware/auth');
 
@@ -24,5 +25,7 @@ router.get('/my-transactions', getUserTransactions);
 router.get('/branch-borrows', getBorrows);
 router.get('/branch-reservations', getReservations);
 router.get('/branch-transactions', authorize('staff'), getBranchTransactions);
+// In your routes file
+router.post('/trigger-due-reminders', authorize('staff'), triggerDueReminders);
 
 module.exports = router;

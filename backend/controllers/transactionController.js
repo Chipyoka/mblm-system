@@ -11,6 +11,42 @@ const {
 } = require('../models');
 
 const NotificationService = require('../services/notificationService');
+const { sendDueRemindersManual } = require('../jobs/dueReminderJob');
+
+
+/**
+ * Manual endpoint to trigger due reminders (for testing)
+ * Only accessible by staff/admin
+ */
+const triggerDueReminders = async (req, res) => {
+  try {
+    // Optional: Add permission check
+    if (req.user.role !== 'staff' && req.user.role !== 'admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Only staff can manually trigger due reminders'
+      });
+    }
+
+    console.log('Manual trigger requested by user:', req.user.id);
+    
+    const result = await sendDueRemindersManual();
+    
+    return res.json({
+      success: true,
+      message: 'Due reminder job executed manually',
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Manual due reminder trigger error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Error triggering due reminders',
+      error: error.message
+    });
+  }
+};
 
 /**
  * Create a Reservation only (no Transaction yet)
@@ -924,5 +960,6 @@ module.exports = {
   scanOutgoing,
   scanIncoming,
   getUserTransactions,
-  getBranchTransactions
+  getBranchTransactions,
+  triggerDueReminders 
 };

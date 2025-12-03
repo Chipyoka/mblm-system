@@ -10,6 +10,10 @@ const transferRoutes = require('./routes/transferRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
+const cron = require('node-cron');
+const { sendDueRemindersJob } = require('./jobs/dueReminderJob');
+
+
 
 
 const app = express();
@@ -51,4 +55,32 @@ const startServer = async () => {
   });
 };
 
+// Configure cron job
+// In app.js/server.js
+const setupCronJobs = () => {
+  if (process.env.CRON_DUE_REMINDERS_ENABLED !== 'true') {
+    console.log('⚠️  Cron jobs disabled by environment variable');
+    return;
+  }
+  
+  const schedule = process.env.CRON_DUE_REMINDERS_SCHEDULE || '0 9 * * *';
+  const timezone = process.env.CRON_DUE_REMINDERS_TIMEZONE || 'UTC';
+  
+  console.log(`Setting up due reminder cron: ${schedule} (${timezone})`);
+  
+  cron.schedule(schedule, async () => {
+    console.log(`⏰ CRON [${timezone}]: Running due reminder job`);
+    await sendDueRemindersJob();
+  }, {
+    scheduled: true,
+    timezone: timezone
+  });
+  
+  console.log('✅ Due reminder cron job scheduled');
+};
+
+
 startServer();
+
+// Call this function when your server starts
+setupCronJobs();
