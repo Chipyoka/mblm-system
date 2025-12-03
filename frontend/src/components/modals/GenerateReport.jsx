@@ -307,7 +307,7 @@ const GenerateReport = ({ onReportGenerated }) => {
         </div>
 
         {/* Report Preview */}
-        <div className="bg-blue-50 border border-blue-200 rounded-sm p-4">
+        {/* <div className="bg-blue-50 border border-blue-200 rounded-sm p-4">
           <h4 className="text-sm font-medium text-blue-800 mb-2">Report Contents:</h4>
           <p className="text-sm text-blue-700 mb-3">{getReportDescription()}</p>
           <ul className="text-sm text-blue-700 space-y-1">
@@ -317,20 +317,20 @@ const GenerateReport = ({ onReportGenerated }) => {
             <li>• Analytics insights and trends</li>
             <li>• Professional PDF format with timestamps</li>
           </ul>
-        </div>
+        </div> */}
 
         {/* Generate Button */}
         <div className="flex justify-end gap-3">
-          <button
+          {/* <button
             onClick={() => onReportGenerated()}
             className="px-4 py-2 border border-gray-300 text-gray-700 rounded-sm hover:bg-gray-50 transition-colors duration-200"
           >
             Cancel
-          </button>
+          </button> */}
           <button
             onClick={generatePDFReport}
             disabled={loading}
-            className="px-4 py-2 bg-green-400 text-white rounded-sm hover:bg-green-500 disabled:bg-green-300 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-2"
+            className="px-4 py-2 bg-blue-400 text-white rounded-sm disabled:bg-blue-300 disabled:cursor-not-allowed transition-colors duration-200 flex items-center gap-2"
           >
             {loading ? (
               <>

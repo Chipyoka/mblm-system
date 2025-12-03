@@ -4,6 +4,7 @@ import Chart from "./Chart";
 import Modal from './modals/Modal';
 import ScanBook from './modals/ScanBook';
 import GenerateReport from './modals/GenerateReport';
+import TriggerReminder from './TriggerReminder';
 import useAuthStore from "../stores/useAuthStore";
 
 const ShowDashboard = ({ isAdmin }) => {
@@ -89,11 +90,12 @@ const ShowDashboard = ({ isAdmin }) => {
     <div className="text-gray-600">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <div className="w-full md:max-w-xl">
+        <div className="w-fit md:max-w-xl">
           <h4 className="text-lg font-bold mb-2">Dashboard</h4>
         </div>
 
         <div className="w-full flex flex-col md:flex-row justify-end gap-2 items-center">
+         
           <button
             type="button"
             onClick={() => setIsScannerModalOpen(true)}
@@ -101,7 +103,9 @@ const ShowDashboard = ({ isAdmin }) => {
           >
             + Start Scanner
           </button>
-
+        <div>
+            <TriggerReminder />
+          </div>
           {isAdmin && (
             <button
               type="button"

@@ -179,7 +179,7 @@ const Chart = () => {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-sm border border-gray-200 p-6">
+      <div className="bg-white w-full not-even:rounded-sm border border-gray-200 p-6">
         <div className="flex items-center justify-center h-64">
           <div className="text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto"></div>
