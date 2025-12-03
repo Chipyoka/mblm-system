@@ -27,6 +27,28 @@ const reserveBook = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Book not found' });
     }
 
+    // Validate branch
+    const branch = await Branch.findByPk(pickup_branch_id);
+    if (!branch) {
+      return res.status(404).json({ success: false, message: 'Branch not found' });
+    }
+
+    // Check if user already has an active reservation for this book
+    const existingReservation = await Reservation.findOne({
+      where: {
+        user_id,
+        book_id,
+        status: ['pending', 'active', 'ready']
+      }
+    });
+
+    if (existingReservation) {
+      return res.status(400).json({
+        success: false,
+        message: 'You already have an active reservation for this book'
+      });
+    }
+
     // Create reservation (2-day pickup window)
     const reservationExpires = new Date();
     reservationExpires.setDate(reservationExpires.getDate() + 2);
@@ -36,25 +58,43 @@ const reserveBook = async (req, res) => {
       book_id,
       pickup_branch_id,
       reservation_expires: reservationExpires,
-      status: 'pending' // explicit lifecycle
+      status: 'pending'
     });
 
-    // Notify user
-    await NotificationService.sendNotification(
-      'reservation_confirmation',
-      user_id,
-      { book, reservation }
-    );
+    // Notify user - CORRECTED: Use object parameter format
+    await NotificationService.sendNotification({
+      type: 'reservation_confirmation',
+      userId: user_id,
+      data: {
+        reservation_id: reservation.id,
+        reservation: reservation.toJSON(),
+        book: book.toJSON(),
+        branch: branch.toJSON(),
+        reservation_expires: reservationExpires
+      }
+    });
 
-    // Optionally trigger branch check
+    // Optionally trigger branch check if book is available
+    // This would check if the book is physically available at the branch
     if (book.stock > 0) {
-      await NotificationService.checkReservationReady(book_id, pickup_branch_id);
+      try {
+        await NotificationService.checkReservationReady(book_id, pickup_branch_id);
+      } catch (readyError) {
+        console.error('Reservation ready check failed:', readyError);
+        // Don't fail the reservation if this check fails
+      }
     }
 
     return res.status(201).json({
       success: true,
       message: 'Book reserved successfully',
-      data: { reservation }
+      data: { 
+        reservation: {
+          ...reservation.toJSON(),
+          book: book.toJSON(),
+          branch: branch.toJSON()
+        }
+      }
     });
   } catch (error) {
     console.error('Reserve book error:', error);
