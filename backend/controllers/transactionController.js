@@ -386,7 +386,7 @@ const scanOutgoing = async (req, res) => {
         borrowed_date: new Date()
       }, { transaction: tx });
 
-      // Update Reservation status to 'completed'
+      // Update Reservation status to 'picked'
       await reservation.update({
         status: 'picked',
         transaction_id: transaction.id, // Link to the new transaction
@@ -427,13 +427,33 @@ const scanOutgoing = async (req, res) => {
       };
     });
 
-    // Send notification (non-blocking for DB state)
+    // Send notification (non-blocking for DB state) - CORRECTED
     try {
-      await NotificationService.sendNotification('borrow_confirmation', reservation.user_id, {
-        book: result.transaction.transaction_book,
-        borrowing: result.borrowing,
-        reservation: result.reservation,
-        due_date: result.borrowing.due_date
+      // Use the object parameter format for NotificationService
+      await NotificationService.sendNotification({
+        type: 'borrow_confirmation',
+        userId: reservation.user_id,
+        data: {
+          reservation_id: reservation.id,
+          transaction_id: result.transaction.id,
+          borrowing_id: result.borrowing.id,
+          book: {
+            ...result.transaction.transaction_book.toJSON(),
+            id: book.id,
+            title: book.title,
+            author: book.author
+          },
+          borrowing: {
+            ...result.borrowing.toJSON(),
+            due_date: result.borrowing.due_date,
+            borrowed_date: result.borrowing.borrowed_date
+          },
+          transaction: result.transaction.toJSON(),
+          branch: result.transaction.transaction_branch ? 
+                  result.transaction.transaction_branch.toJSON() : 
+                  reservation.reservation_pickup_branch.toJSON(),
+          due_date: result.borrowing.due_date
+        }
       });
     } catch (notifyErr) {
       console.error('Borrow notification error:', notifyErr);
@@ -444,8 +464,20 @@ const scanOutgoing = async (req, res) => {
       success: true,
       message: 'Book scanned out successfully from reservation',
       data: {
-        transaction: result.transaction,
-        borrowing: result.borrowing,
+        transaction: {
+          id: result.transaction.id,
+          status: result.transaction.status,
+          type: result.transaction.type,
+          completed_at: result.transaction.completed_at,
+          book: result.transaction.transaction_book,
+          branch: result.transaction.transaction_branch,
+          borrowing: result.transaction.transaction_borrowing
+        },
+        borrowing: {
+          id: result.borrowing.id,
+          due_date: result.borrowing.due_date,
+          borrowed_date: result.borrowing.borrowed_date
+        },
         reservation: {
           id: result.reservation.id,
           status: result.reservation.status,

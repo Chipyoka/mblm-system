@@ -88,16 +88,16 @@ const emailTemplates = {
           
           <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 15px 0;">
             <p><strong>Reservation Details:</strong></p>
-            <p>📚 <strong>Book:</strong> ${bookTitle}</p>
-            <p>🏢 <strong>Pickup Branch:</strong> ${branchName}</p>
-            <p>📋 <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
-            <p>⏰ <strong>Pickup Before:</strong> ${expiryDate}</p>
+            <p> <strong>Book:</strong> ${bookTitle}</p>
+            <p> <strong>Pickup Branch:</strong> ${branchName}</p>
+            <p> <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
+            <p> <strong>Pickup Before:</strong> ${expiryDate}</p>
           </div>
           
           <p>Please visit the library within 2 days to collect your book.</p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated message from the Library Management System. Please do not reply to this email.</p>
+            <p>This is an automated message from the Multi-Branch MBLMS System. Please do not reply to this email.</p>
           </div>
         </div>
       `
@@ -127,16 +127,16 @@ const emailTemplates = {
           
           <div style="background-color: #e8f6f3; padding: 15px; border-radius: 5px; margin: 15px 0;">
             <p><strong>Pickup Information:</strong></p>
-            <p>📚 <strong>Book:</strong> ${bookTitle}</p>
-            <p>🏢 <strong>Pickup Branch:</strong> ${branchName}</p>
-            <p>📋 <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
-            ${expiryDate ? `<p>⏰ <strong>Collect before:</strong> ${expiryDate}</p>` : ''}
+            <p><strong>Book:</strong> ${bookTitle}</p>
+            <p><strong>Pickup Branch:</strong> ${branchName}</p>
+            <p><strong>${idInfo.type}:</strong> ${idInfo.value}</p>
+            ${expiryDate ? `<p><strong>Collect before:</strong> ${expiryDate}</p>` : ''}
           </div>
           
           <p><strong>⚠️ Important:</strong> Please collect your book as soon as possible.</p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated message from the Library Management System. Please do not reply to this email.</p>
+            <p>This is an automated message from the MBLMS System. Please do not reply to this email.</p>
           </div>
         </div>
       `
@@ -166,16 +166,16 @@ const emailTemplates = {
           
           <div style="background-color: #ebf5fb; padding: 15px; border-radius: 5px; margin: 15px 0;">
             <p><strong>Borrowing Details:</strong></p>
-            <p>📚 <strong>Book:</strong> ${bookTitle}</p>
-            <p>🏢 <strong>Branch:</strong> ${branchName}</p>
-            <p>📅 <strong>Due Date:</strong> ${dueDate}</p>
-            <p>📋 <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
+            <p><strong>Book:</strong> ${bookTitle}</p>
+            <p><strong>Branch:</strong> ${branchName}</p>
+            <p><strong>Due Date:</strong> ${dueDate}</p>
+            <p><strong>${idInfo.type}:</strong> ${idInfo.value}</p>
           </div>
           
-          <p>📌 <strong>Reminder:</strong> Please return the book on or before the due date to avoid late fees.</p>
+          <p><strong>Reminder:</strong> Please return the book on or before the due date to avoid late fees.</p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated message from the Library Management System. Please do not reply to this email.</p>
+            <p>This is an automated message from the MBLMS System. Please do not reply to this email.</p>
           </div>
         </div>
       `
@@ -201,10 +201,10 @@ const emailTemplates = {
             <p><strong>${idInfo.type}:</strong> ${idInfo.value}</p>
           </div>
           
-          <p>⏰ <strong>Please return the book on time to avoid late fees.</strong></p>
+          <p><strong>Please return the book on time to avoid late fees.</strong></p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated reminder from the Library Management System.</p>
+            <p>This is an automated reminder from the MBLMS System.</p>
           </div>
         </div>
       `
@@ -226,18 +226,18 @@ const emailTemplates = {
           <p>Your book <strong>${bookTitle}</strong> is now overdue.</p>
           
           <div style="background-color: #fadbd8; padding: 15px; border-radius: 5px; margin: 15px 0;">
-            <p><strong>⚠️ URGENT ACTION REQUIRED</strong></p>
-            <p>📚 <strong>Book:</strong> ${bookTitle}</p>
-            <p>📅 <strong>Due Date:</strong> ${dueDate}</p>
-            <p>📋 <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
-            <p>🚨 <strong>Status:</strong> OVERDUE</p>
+            <p><strong>URGENT ACTION REQUIRED</strong></p>
+            <p> <strong>Book:</strong> ${bookTitle}</p>
+            <p> <strong>Due Date:</strong> ${dueDate}</p>
+            <p> <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
+            <p> <strong>Status:</strong> OVERDUE</p>
           </div>
           
-          <p><strong>⚠️ Important:</strong> Please return the book immediately to avoid accumulating late fees.</p>
+          <p><strong> Important:</strong> Please return the book immediately to avoid accumulating late fees.</p>
           <p>Late fees are charged per day for overdue books.</p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated overdue alert from the Library Management System.</p>
+            <p>This is an automated overdue alert from the MBLMS System.</p>
           </div>
         </div>
       `
@@ -258,16 +258,16 @@ const emailTemplates = {
           <p>You have successfully returned <strong>${bookTitle}</strong>.</p>
           
           <div style="background-color: #e8f8f5; padding: 15px; border-radius: 5px; margin: 15px 0;">
-            <p>✅ <strong>Return Complete</strong></p>
-            <p>📚 <strong>Book:</strong> ${bookTitle}</p>
-            <p>📋 <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
-            <p>🕒 <strong>Return Date:</strong> ${new Date().toLocaleDateString()}</p>
+            <p> <strong>Return Complete</strong></p>
+            <p> <strong>Book:</strong> ${bookTitle}</p>
+            <p> <strong>${idInfo.type}:</strong> ${idInfo.value}</p>
+            <p> <strong>Return Date:</strong> ${new Date().toLocaleDateString()}</p>
           </div>
           
           <p>Thank you for using our library services!</p>
           
           <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
-            <p>This is an automated confirmation from the Library Management System.</p>
+            <p>This is an automated confirmation from the MBLMS System.</p>
           </div>
         </div>
       `
@@ -292,7 +292,7 @@ const sendEmail = async (to, subject, html) => {
     }
 
     const info = await transporter.sendMail({
-      from: `"Library Management System" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
+      from: `"MBLMS System" <${process.env.SMTP_FROM || process.env.SMTP_USER}>`,
       to,
       subject,
       html,
