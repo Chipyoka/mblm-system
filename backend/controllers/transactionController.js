@@ -206,7 +206,7 @@ const borrowBook = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Book is out of stock' });
     }
 
-    // Optional: validate reservation
+    //validate reservation
     if (reservation_id) {
       const reservation = await Reservation.findByPk(reservation_id);
       if (!reservation || reservation.user_id !== user_id || reservation.book_id !== book_id) {
